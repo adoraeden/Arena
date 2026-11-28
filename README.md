@@ -1,6 +1,6 @@
 # ARENA
 
-### Adaptive Intelligence Research Platform
+### Adaptive Intelligence Research Laboratory
 
 **Exploring how artificial agents learn, adapt, interact, and make decisions.**
 
