@@ -1,0 +1,64 @@
+
+from arena.__main__ import create_application, main
+from arena.application import Application
+from arena.simulation.runner import SimulationRunner
+
+
+class FakeWindow:
+    pass
+
+
+def test_create_application_connects_components(monkeypatch):
+    monkeypatch.setattr(
+        "arena.__main__.SimulationWindow",
+        FakeWindow,
+    )
+
+    application = create_application()
+
+    assert isinstance(application, Application)
+    assert isinstance(application.runner, SimulationRunner)
+    assert isinstance(application.window, FakeWindow)
+
+
+def test_create_application_creates_three_agents(monkeypatch):
+    monkeypatch.setattr(
+        "arena.__main__.SimulationWindow",
+        FakeWindow,
+    )
+
+    application = create_application()
+
+    simulation = application.runner.simulation_loop.simulation
+
+    assert len(simulation.agents) == 3
+
+
+def test_create_application_uses_fixed_timestep(monkeypatch):
+    monkeypatch.setattr(
+        "arena.__main__.SimulationWindow",
+        FakeWindow,
+    )
+
+    application = create_application()
+
+    simulation_loop = application.runner.simulation_loop
+
+    assert simulation_loop.fixed_delta_time == 0.02
+
+
+def test_main_runs_application(monkeypatch):
+    calls = []
+
+    class FakeApplication:
+        def run(self):
+            calls.append("run")
+
+    monkeypatch.setattr(
+        "arena.__main__.create_application",
+        lambda: FakeApplication(),
+    )
+
+    main()
+
+    assert calls == ["run"]
