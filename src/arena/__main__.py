@@ -5,6 +5,7 @@ from arena.core.vector import Vector2D
 from arena.simulation.engine import Simulation
 from arena.simulation.loop import SimulationLoop
 from arena.simulation.runner import SimulationRunner
+from arena.visualization.renderer import SimulationRenderer
 from arena.visualization.window import SimulationWindow
 
 
@@ -44,10 +45,12 @@ def create_application() -> Application:
     )
 
     window = SimulationWindow()
+    renderer = SimulationRenderer(window)
 
     return Application(
         window=window,
         runner=runner,
+        renderer=renderer,
     )
 
 

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from arena.simulation.runner import SimulationRunner
+from arena.visualization.renderer import SimulationRenderer
 from arena.visualization.window import SimulationWindow
 
 
@@ -12,6 +13,7 @@ class Application:
     window: SimulationWindow
     runner: SimulationRunner
     target_fps: int = 60
+    renderer: SimulationRenderer | None = None
 
     def __post_init__(self) -> None:
         """Validate application settings."""
@@ -32,6 +34,11 @@ class Application:
                 self.runner.tick()
 
                 self.window.clear()
+
+                if self.renderer is not None:
+                    simulation = self.runner.simulation_loop.simulation
+                    self.renderer.render(simulation)
+
                 self.window.display()
 
                 self.window.clock.tick(self.target_fps)
