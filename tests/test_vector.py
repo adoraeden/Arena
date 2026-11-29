@@ -60,3 +60,38 @@ def test_original_vectors_remain_unchanged():
     assert a == Vector2D(10, 20)
     assert b == Vector2D(5, 3)
     assert result == Vector2D(15, 23)
+
+def test_vector_normalization():
+    vector = Vector2D(3, 4)
+
+    result = vector.normalized()
+
+    assert result.x == pytest.approx(0.6)
+    assert result.y == pytest.approx(0.8)
+    assert result.magnitude() == pytest.approx(1.0)
+
+
+def test_normalizing_negative_vector():
+    vector = Vector2D(-3, -4)
+
+    result = vector.normalized()
+
+    assert result.x == pytest.approx(-0.6)
+    assert result.y == pytest.approx(-0.8)
+    assert result.magnitude() == pytest.approx(1.0)
+
+
+def test_normalizing_zero_vector_raises_error():
+    vector = Vector2D(0, 0)
+
+    with pytest.raises(ValueError):
+        vector.normalized()
+
+
+def test_normalization_does_not_modify_original_vector():
+    vector = Vector2D(3, 4)
+
+    result = vector.normalized()
+
+    assert vector == Vector2D(3, 4)
+    assert result == Vector2D(0.6, 0.8)

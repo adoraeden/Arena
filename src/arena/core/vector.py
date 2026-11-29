@@ -41,6 +41,19 @@ class Vector2D:
         """Calculate the length of the vector."""
         return hypot(self.x, self.y)
 
+
+    def normalized(self) -> Vector2D:
+        """Return a unit vector pointing in the same direction."""
+        length = self.magnitude()
+
+        if length == 0:
+            raise ValueError("Cannot normalize a zero vector.")
+
+        return Vector2D(
+            self.x / length,
+            self.y / length,
+        )
+
     def distance_to(self, other: Vector2D) -> float:
         """Calculate the distance to another position."""
         return (other - self).magnitude()
