@@ -24,6 +24,16 @@ class Simulation:
         if self.energy_consumption_rate < 0:
             raise ValueError("Energy consumption rate cannot be negative.")
 
+    @property
+    def surviving_agent_count(self) -> int:
+        """Return the number of living agents."""
+        return sum(1 for agent in self.agents if agent.alive)
+
+    @property
+    def dead_agent_count(self) -> int:
+        """Return the number of dead agents."""
+        return sum(1 for agent in self.agents if not agent.alive)
+
     def add_agent(self, agent: Agent) -> None:
         """Add an agent to the simulation."""
         self.agents.append(agent)
@@ -55,11 +65,14 @@ class Simulation:
         agent.consume_energy(amount)
 
     def update(self, delta_time: float) -> None:
-        """Advance agents, collect resources and consume energy."""
+        """Advance living agents and update the simulation."""
         if delta_time < 0:
             raise ValueError("Delta time cannot be negative.")
 
         for agent in self.agents:
+            if not agent.alive:
+                continue
+
             agent.update(delta_time)
             self.world.resolve(agent)
             self._collect_resources(agent, delta_time)
