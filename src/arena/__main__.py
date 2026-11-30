@@ -5,6 +5,7 @@ from arena.core.vector import Vector2D
 from arena.simulation.engine import Simulation
 from arena.simulation.loop import SimulationLoop
 from arena.simulation.runner import SimulationRunner
+from arena.simulation.world import WorldBounds
 from arena.visualization.renderer import SimulationRenderer
 from arena.visualization.window import SimulationWindow
 
@@ -12,7 +13,14 @@ from arena.visualization.window import SimulationWindow
 def create_application() -> Application:
     """Create and connect the initial ARENA components."""
 
-    simulation = Simulation()
+    window = SimulationWindow()
+
+    world = WorldBounds(
+        width=window.width,
+        height=window.height,
+    )
+
+    simulation = Simulation(world=world)
 
     simulation.add_agent(
         Agent(
@@ -44,7 +52,6 @@ def create_application() -> Application:
         simulation_loop=simulation_loop,
     )
 
-    window = SimulationWindow()
     renderer = SimulationRenderer(window)
 
     return Application(

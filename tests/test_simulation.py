@@ -15,7 +15,7 @@ def test_simulation_starts_empty():
 
 def test_simulation_can_add_agents():
     simulation = Simulation()
-    agent = Agent(Vector2D(0, 0), Vector2D(2, 1))
+    agent = Agent(Vector2D(100, 100), Vector2D(2, 1))
 
     simulation.add_agent(agent)
 
@@ -26,16 +26,16 @@ def test_simulation_can_add_agents():
 def test_simulation_updates_all_agents():
     simulation = Simulation()
 
-    first = Agent(Vector2D(0, 0), Vector2D(2, 1))
-    second = Agent(Vector2D(10, 5), Vector2D(-1, 2))
+    first = Agent(Vector2D(100, 100), Vector2D(2, 1))
+    second = Agent(Vector2D(200, 150), Vector2D(-1, 2))
 
     simulation.add_agent(first)
     simulation.add_agent(second)
 
     simulation.update(1.0)
 
-    assert first.position == Vector2D(2, 1)
-    assert second.position == Vector2D(9, 7)
+    assert first.position == Vector2D(102, 101)
+    assert second.position == Vector2D(199, 152)
 
 
 def test_simulation_tracks_elapsed_time():
@@ -49,13 +49,13 @@ def test_simulation_tracks_elapsed_time():
 
 def test_simulation_rejects_negative_delta_time():
     simulation = Simulation()
-    agent = Agent(Vector2D(0, 0), Vector2D(2, 1))
+    agent = Agent(Vector2D(100, 100), Vector2D(2, 1))
     simulation.add_agent(agent)
 
     with pytest.raises(ValueError):
         simulation.update(-1.0)
 
-    assert agent.position == Vector2D(0, 0)
+    assert agent.position == Vector2D(100, 100)
     assert simulation.elapsed_time == 0.0
 
 
@@ -63,7 +63,7 @@ def test_separate_simulations_have_separate_agent_lists():
     first = Simulation()
     second = Simulation()
 
-    first.add_agent(Agent(Vector2D(0, 0), Vector2D(1, 1)))
+    first.add_agent(Agent(Vector2D(100, 100), Vector2D(1, 1)))
 
     assert len(first.agents) == 1
     assert len(second.agents) == 0

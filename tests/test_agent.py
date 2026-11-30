@@ -58,3 +58,45 @@ def test_agent_can_move_through_multiple_updates():
     agent.update(2.0)
 
     assert agent.position == Vector2D(6, 9)
+
+
+
+def test_agent_has_default_radius():
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(0, 0),
+    )
+
+    assert agent.radius == 8
+
+
+def test_agent_accepts_custom_radius():
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(0, 0),
+        radius=12,
+    )
+
+    assert agent.radius == 12
+
+
+def test_agent_rejects_zero_radius():
+    import pytest
+
+    with pytest.raises(ValueError):
+        Agent(
+            position=Vector2D(100, 100),
+            velocity=Vector2D(0, 0),
+            radius=0,
+        )
+
+
+def test_agent_rejects_negative_radius():
+    import pytest
+
+    with pytest.raises(ValueError):
+        Agent(
+            position=Vector2D(100, 100),
+            velocity=Vector2D(0, 0),
+            radius=-5,
+        )

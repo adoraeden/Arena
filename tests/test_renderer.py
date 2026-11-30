@@ -1,5 +1,4 @@
 import pygame
-import pytest
 
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
@@ -86,6 +85,38 @@ def test_renderer_draws_nothing_for_empty_simulation(monkeypatch):
     assert drawn_circles == []
 
 
-def test_renderer_rejects_non_positive_radius():
-    with pytest.raises(ValueError):
-        SimulationRenderer(FakeWindow(), agent_radius=0)
+
+def test_renderer_uses_each_agents_radius(monkeypatch):
+    drawn_circles = []
+
+    def fake_draw_circle(surface, color, position, radius):
+        drawn_circles.append(radius)
+
+    monkeypatch.setattr(
+        pygame.draw,
+        "circle",
+        fake_draw_circle,
+    )
+
+    simulation = Simulation()
+
+    simulation.add_agent(
+        Agent(
+            position=Vector2D(100, 100),
+            velocity=Vector2D(0, 0),
+            radius=5,
+        )
+    )
+
+    simulation.add_agent(
+        Agent(
+            position=Vector2D(200, 200),
+            velocity=Vector2D(0, 0),
+            radius=15,
+        )
+    )
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_circles == [5, 15]

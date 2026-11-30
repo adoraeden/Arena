@@ -11,14 +11,9 @@ class SimulationRenderer:
     def __init__(
         self,
         window: SimulationWindow,
-        agent_radius: int = 8,
         agent_color: tuple[int, int, int] = (70, 180, 255),
     ) -> None:
-        if agent_radius <= 0:
-            raise ValueError("Agent radius must be greater than zero.")
-
         self.window = window
-        self.agent_radius = agent_radius
         self.agent_color = agent_color
 
     def render(self, simulation: Simulation) -> None:
@@ -33,5 +28,5 @@ class SimulationRenderer:
                 self.window.screen,
                 self.agent_color,
                 position,
-                self.agent_radius,
+                agent.radius,
             )

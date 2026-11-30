@@ -24,7 +24,7 @@ class FakeClock:
 def create_runner(speed=1.0):
     simulation = Simulation()
     agent = Agent(
-        position=Vector2D(0, 0),
+        position=Vector2D(100, 100),
         velocity=Vector2D(2, 0),
     )
     simulation.add_agent(agent)
@@ -50,7 +50,7 @@ def test_runner_starts_without_advancing_simulation():
 
     runner.start()
 
-    assert agent.position == Vector2D(0, 0)
+    assert agent.position == Vector2D(100, 100)
 
 
 def test_runner_advances_simulation_using_real_time():
@@ -62,7 +62,7 @@ def test_runner_advances_simulation_using_real_time():
     updates = runner.tick()
 
     assert updates == 1
-    assert agent.position.x == pytest.approx(0.04)
+    assert agent.position.x == pytest.approx(100.04)
 
 
 def test_runner_respects_speed_multiplier():
@@ -74,7 +74,7 @@ def test_runner_respects_speed_multiplier():
     updates = runner.tick()
 
     assert updates == 3
-    assert agent.position.x == pytest.approx(0.12)
+    assert agent.position.x == pytest.approx(100.12)
 
 
 def test_runner_can_change_speed():
@@ -87,7 +87,7 @@ def test_runner_can_change_speed():
     updates = runner.tick()
 
     assert updates == 2
-    assert agent.position.x == pytest.approx(0.08)
+    assert agent.position.x == pytest.approx(100.08)
 
 
 def test_runner_rejects_zero_speed():
@@ -115,7 +115,7 @@ def test_runner_can_start_automatically_on_first_tick():
     updates = runner.tick()
 
     assert updates == 1
-    assert agent.position.x == pytest.approx(0.04)
+    assert agent.position.x == pytest.approx(100.04)
 
 
 def test_runner_rejects_clock_moving_backwards():
@@ -127,4 +127,4 @@ def test_runner_rejects_clock_moving_backwards():
     with pytest.raises(RuntimeError):
         runner.tick()
 
-    assert agent.position == Vector2D(0, 0)
+    assert agent.position == Vector2D(100, 100)
