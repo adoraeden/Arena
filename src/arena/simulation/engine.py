@@ -1,7 +1,9 @@
 from dataclasses import dataclass, field
 
 from arena.agents.agent import Agent
+from arena.evolution.fitness import FitnessEvaluator
 from arena.evolution.reproduction import ReproductionManager
+from arena.evolution.selection import SelectionManager
 from arena.resources.resource import Resource
 from arena.simulation.world import WorldBounds
 
@@ -19,6 +21,8 @@ class Simulation:
     reproduction_manager: ReproductionManager = field(
         default_factory=ReproductionManager
     )
+    fitness_evaluator: FitnessEvaluator = field(default_factory=FitnessEvaluator)
+    selection_manager: SelectionManager = field(default_factory=SelectionManager)
 
     def __post_init__(self) -> None:
         """Validate simulation configuration."""
@@ -57,6 +61,13 @@ class Simulation:
             self.add_agent(offspring)
 
         return offspring
+
+    def select_reproduction_candidates(self) -> list[Agent]:
+        """Select living agents according to their fitness scores."""
+        return self.selection_manager.select(
+            self.agents,
+            self.fitness_evaluator,
+        )
 
     def _collect_resources(self, agent: Agent, delta_time: float) -> None:
         """Collect resources that overlap the agent."""
