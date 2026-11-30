@@ -14,11 +14,15 @@ class Simulation:
     elapsed_time: float = 0.0
     world: WorldBounds = field(default_factory=WorldBounds)
     collection_rate: float = 10.0
+    energy_consumption_rate: float = 1.0
 
     def __post_init__(self) -> None:
         """Validate simulation configuration."""
         if self.collection_rate <= 0:
             raise ValueError("Collection rate must be greater than zero.")
+
+        if self.energy_consumption_rate < 0:
+            raise ValueError("Energy consumption rate cannot be negative.")
 
     def add_agent(self, agent: Agent) -> None:
         """Add an agent to the simulation."""
@@ -45,8 +49,13 @@ class Simulation:
                 harvested = resource.harvest(requested_amount)
                 agent.receive_resources(harvested)
 
+    def _consume_agent_energy(self, agent: Agent, delta_time: float) -> None:
+        """Consume energy according to the elapsed simulation time."""
+        amount = self.energy_consumption_rate * delta_time
+        agent.consume_energy(amount)
+
     def update(self, delta_time: float) -> None:
-        """Advance agents, collect resources and enforce boundaries."""
+        """Advance agents, collect resources and consume energy."""
         if delta_time < 0:
             raise ValueError("Delta time cannot be negative.")
 
@@ -54,5 +63,6 @@ class Simulation:
             agent.update(delta_time)
             self.world.resolve(agent)
             self._collect_resources(agent, delta_time)
+            self._consume_agent_energy(agent, delta_time)
 
         self.elapsed_time += delta_time
