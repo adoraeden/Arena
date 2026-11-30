@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -40,7 +39,6 @@ class Vector2D:
     def magnitude(self) -> float:
         """Calculate the length of the vector."""
         return hypot(self.x, self.y)
-
 
     def normalized(self) -> Vector2D:
         """Return a unit vector pointing in the same direction."""

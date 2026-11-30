@@ -1,4 +1,3 @@
-
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
 from arena.simulation.engine import Simulation
@@ -21,9 +20,7 @@ def test_simulation_resolves_agent_boundary_collision():
 
 
 def test_simulation_uses_custom_world():
-    simulation = Simulation(
-        world=WorldBounds(width=500, height=400)
-    )
+    simulation = Simulation(world=WorldBounds(width=500, height=400))
 
     agent = Agent(
         position=Vector2D(490, 200),

@@ -2,6 +2,7 @@ import pygame
 
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
+from arena.resources.resource import Resource
 from arena.simulation.engine import Simulation
 from arena.visualization.renderer import SimulationRenderer
 
@@ -17,23 +18,12 @@ def test_renderer_draws_agent_at_rounded_position(monkeypatch):
     def fake_draw_circle(surface, color, position, radius):
         drawn_circles.append((surface, color, position, radius))
 
-    monkeypatch.setattr(
-        pygame.draw,
-        "circle",
-        fake_draw_circle,
-    )
-
-    window = FakeWindow()
-    renderer = SimulationRenderer(window)
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
 
     simulation = Simulation()
-    simulation.add_agent(
-        Agent(
-            position=Vector2D(200.4, 300.6),
-            velocity=Vector2D(0, 0),
-        )
-    )
+    simulation.add_agent(Agent(Vector2D(200.4, 300.6), Vector2D(0, 0)))
 
+    renderer = SimulationRenderer(FakeWindow())
     renderer.render(simulation)
 
     assert len(drawn_circles) == 1
@@ -47,19 +37,11 @@ def test_renderer_draws_all_agents(monkeypatch):
     def fake_draw_circle(surface, color, position, radius):
         drawn_circles.append(position)
 
-    monkeypatch.setattr(
-        pygame.draw,
-        "circle",
-        fake_draw_circle,
-    )
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
 
     simulation = Simulation()
-    simulation.add_agent(
-        Agent(Vector2D(100, 100), Vector2D(0, 0))
-    )
-    simulation.add_agent(
-        Agent(Vector2D(200, 200), Vector2D(0, 0))
-    )
+    simulation.add_agent(Agent(Vector2D(100, 100), Vector2D(0, 0)))
+    simulation.add_agent(Agent(Vector2D(200, 200), Vector2D(0, 0)))
 
     renderer = SimulationRenderer(FakeWindow())
     renderer.render(simulation)
@@ -73,17 +55,12 @@ def test_renderer_draws_nothing_for_empty_simulation(monkeypatch):
     def fake_draw_circle(surface, color, position, radius):
         drawn_circles.append(position)
 
-    monkeypatch.setattr(
-        pygame.draw,
-        "circle",
-        fake_draw_circle,
-    )
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
 
     renderer = SimulationRenderer(FakeWindow())
     renderer.render(Simulation())
 
     assert drawn_circles == []
-
 
 
 def test_renderer_uses_each_agents_radius(monkeypatch):
@@ -92,31 +69,71 @@ def test_renderer_uses_each_agents_radius(monkeypatch):
     def fake_draw_circle(surface, color, position, radius):
         drawn_circles.append(radius)
 
-    monkeypatch.setattr(
-        pygame.draw,
-        "circle",
-        fake_draw_circle,
-    )
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
 
     simulation = Simulation()
-
-    simulation.add_agent(
-        Agent(
-            position=Vector2D(100, 100),
-            velocity=Vector2D(0, 0),
-            radius=5,
-        )
-    )
-
-    simulation.add_agent(
-        Agent(
-            position=Vector2D(200, 200),
-            velocity=Vector2D(0, 0),
-            radius=15,
-        )
-    )
+    simulation.add_agent(Agent(Vector2D(100, 100), Vector2D(0, 0), radius=5))
+    simulation.add_agent(Agent(Vector2D(200, 200), Vector2D(0, 0), radius=15))
 
     renderer = SimulationRenderer(FakeWindow())
     renderer.render(simulation)
 
     assert drawn_circles == [5, 15]
+
+
+def test_renderer_draws_resources(monkeypatch):
+    drawn_circles = []
+
+    def fake_draw_circle(surface, color, position, radius):
+        drawn_circles.append((color, position, radius))
+
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
+
+    simulation = Simulation()
+    simulation.add_resource(Resource(Vector2D(150.4, 200.6), quantity=100, radius=12))
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert len(drawn_circles) == 1
+    assert drawn_circles[0][1] == (150, 201)
+    assert drawn_circles[0][2] == 12
+    assert drawn_circles[0][0] == renderer.resource_color
+
+
+def test_renderer_draws_resources_before_agents(monkeypatch):
+    drawn_circles = []
+
+    def fake_draw_circle(surface, color, position, radius):
+        drawn_circles.append(color)
+
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
+
+    simulation = Simulation()
+    simulation.add_resource(Resource(Vector2D(100, 100)))
+    simulation.add_agent(Agent(Vector2D(100, 100), Vector2D(0, 0)))
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_circles == [
+        renderer.resource_color,
+        renderer.agent_color,
+    ]
+
+
+def test_renderer_does_not_draw_depleted_resources(monkeypatch):
+    drawn_circles = []
+
+    def fake_draw_circle(surface, color, position, radius):
+        drawn_circles.append(position)
+
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
+
+    simulation = Simulation()
+    simulation.add_resource(Resource(Vector2D(100, 100), quantity=0))
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_circles == []

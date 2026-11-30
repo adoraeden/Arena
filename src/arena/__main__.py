@@ -1,7 +1,7 @@
-
 from arena.agents.agent import Agent
 from arena.application import Application
 from arena.core.vector import Vector2D
+from arena.resources.resource import Resource
 from arena.simulation.engine import Simulation
 from arena.simulation.loop import SimulationLoop
 from arena.simulation.runner import SimulationRunner
@@ -42,6 +42,12 @@ def create_application() -> Application:
             velocity=Vector2D(15, -25),
         )
     )
+
+    simulation.add_resource(Resource(position=Vector2D(250, 225)))
+
+    simulation.add_resource(Resource(position=Vector2D(380, 330)))
+
+    simulation.add_resource(Resource(position=Vector2D(615, 375)))
 
     simulation_loop = SimulationLoop(
         simulation=simulation,

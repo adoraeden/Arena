@@ -1,4 +1,3 @@
-
 import pytest
 
 from arena.core.vector import Vector2D
@@ -60,6 +59,7 @@ def test_original_vectors_remain_unchanged():
     assert a == Vector2D(10, 20)
     assert b == Vector2D(5, 3)
     assert result == Vector2D(15, 23)
+
 
 def test_vector_normalization():
     vector = Vector2D(3, 4)

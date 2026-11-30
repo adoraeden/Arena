@@ -1,4 +1,3 @@
-
 import pytest
 
 from arena.agents.agent import Agent

@@ -1,4 +1,3 @@
-
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -51,6 +50,4 @@ class SimulationRunner:
 
         self._last_time = current_time
 
-        return self.simulation_loop.advance(
-            elapsed_time * self.speed_multiplier
-        )
+        return self.simulation_loop.advance(elapsed_time * self.speed_multiplier)

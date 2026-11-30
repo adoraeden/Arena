@@ -1,8 +1,8 @@
-
 import pytest
 
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
+from arena.resources.resource import Resource
 from arena.simulation.engine import Simulation
 
 
@@ -10,6 +10,7 @@ def test_simulation_starts_empty():
     simulation = Simulation()
 
     assert simulation.agents == []
+    assert simulation.resources == []
     assert simulation.elapsed_time == 0.0
 
 
@@ -21,6 +22,16 @@ def test_simulation_can_add_agents():
 
     assert len(simulation.agents) == 1
     assert simulation.agents[0] is agent
+
+
+def test_simulation_can_add_resources():
+    simulation = Simulation()
+    resource = Resource(Vector2D(200, 200))
+
+    simulation.add_resource(resource)
+
+    assert len(simulation.resources) == 1
+    assert simulation.resources[0] is resource
 
 
 def test_simulation_updates_all_agents():
@@ -67,3 +78,131 @@ def test_separate_simulations_have_separate_agent_lists():
 
     assert len(first.agents) == 1
     assert len(second.agents) == 0
+
+
+def test_separate_simulations_have_separate_resource_lists():
+    first = Simulation()
+    second = Simulation()
+
+    first.add_resource(Resource(Vector2D(100, 100)))
+
+    assert len(first.resources) == 1
+    assert len(second.resources) == 0
+
+
+def test_simulation_rejects_zero_collection_rate():
+    with pytest.raises(ValueError):
+        Simulation(collection_rate=0)
+
+
+def test_simulation_rejects_negative_collection_rate():
+    with pytest.raises(ValueError):
+        Simulation(collection_rate=-1)
+
+
+def test_agent_collects_resource_when_circles_overlap():
+    simulation = Simulation(collection_rate=10)
+
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(0, 0),
+        radius=8,
+    )
+
+    resource = Resource(
+        position=Vector2D(110, 100),
+        quantity=100,
+        radius=5,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(0.5)
+
+    assert agent.resources_collected == pytest.approx(5)
+    assert resource.quantity == pytest.approx(95)
+
+
+def test_agent_does_not_collect_resource_when_out_of_range():
+    simulation = Simulation()
+
+    agent = Agent(Vector2D(100, 100), Vector2D(0, 0))
+    resource = Resource(Vector2D(200, 200))
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(1.0)
+
+    assert agent.resources_collected == 0
+    assert resource.quantity == 100
+
+
+def test_agent_collects_resource_after_moving_into_range():
+    simulation = Simulation()
+
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(10, 0),
+    )
+
+    resource = Resource(
+        position=Vector2D(120, 100),
+        quantity=100,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(1.0)
+
+    assert agent.position == Vector2D(110, 100)
+    assert agent.resources_collected == pytest.approx(10)
+    assert resource.quantity == pytest.approx(90)
+
+
+def test_agent_cannot_collect_more_than_resource_quantity():
+    simulation = Simulation(collection_rate=20)
+
+    agent = Agent(Vector2D(100, 100), Vector2D(0, 0))
+    resource = Resource(Vector2D(100, 100), quantity=5)
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(1.0)
+
+    assert agent.resources_collected == 5
+    assert resource.quantity == 0
+
+
+def test_depleted_resource_cannot_be_collected_again():
+    simulation = Simulation(collection_rate=10)
+
+    agent = Agent(Vector2D(100, 100), Vector2D(0, 0))
+    resource = Resource(Vector2D(100, 100), quantity=5)
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(1.0)
+    simulation.update(1.0)
+
+    assert agent.resources_collected == 5
+    assert resource.quantity == 0
+
+
+def test_zero_delta_time_does_not_collect_resources():
+    simulation = Simulation()
+
+    agent = Agent(Vector2D(100, 100), Vector2D(0, 0))
+    resource = Resource(Vector2D(100, 100))
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(0.0)
+
+    assert agent.resources_collected == 0
+    assert resource.quantity == 100

@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass
 
 from arena.agents.agent import Agent
