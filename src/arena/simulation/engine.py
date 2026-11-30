@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from arena.agents.agent import Agent
+from arena.evolution.reproduction import ReproductionManager
 from arena.resources.resource import Resource
 from arena.simulation.world import WorldBounds
 
@@ -15,6 +16,9 @@ class Simulation:
     world: WorldBounds = field(default_factory=WorldBounds)
     collection_rate: float = 10.0
     energy_consumption_rate: float = 1.0
+    reproduction_manager: ReproductionManager = field(
+        default_factory=ReproductionManager
+    )
 
     def __post_init__(self) -> None:
         """Validate simulation configuration."""
@@ -42,6 +46,18 @@ class Simulation:
         """Add a resource to the simulation."""
         self.resources.append(resource)
 
+    def reproduce_agent(self, parent: Agent) -> Agent | None:
+        """Create and register an offspring when its parent is eligible."""
+        if parent not in self.agents:
+            raise ValueError("Parent must belong to this simulation.")
+
+        offspring = self.reproduction_manager.reproduce(parent)
+
+        if offspring is not None:
+            self.add_agent(offspring)
+
+        return offspring
+
     def _collect_resources(self, agent: Agent, delta_time: float) -> None:
         """Collect resources that overlap the agent."""
         if delta_time == 0:
@@ -60,12 +76,12 @@ class Simulation:
                 agent.receive_resources(harvested)
 
     def _consume_agent_energy(self, agent: Agent, delta_time: float) -> None:
-        """Consume energy according to the elapsed simulation time."""
+        """Consume energy according to elapsed simulation time."""
         amount = self.energy_consumption_rate * delta_time
         agent.consume_energy(amount)
 
     def update(self, delta_time: float) -> None:
-        """Advance living agents and update the simulation."""
+        """Advance living agents and update simulation time."""
         if delta_time < 0:
             raise ValueError("Delta time cannot be negative.")
 
