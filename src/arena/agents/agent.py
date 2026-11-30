@@ -14,6 +14,7 @@ class Agent:
     energy: float = 100.0
     max_energy: float = 100.0
     alive: bool = True
+    survival_time: float = 0.0
 
     def __post_init__(self) -> None:
         """Validate the agent's physical and energy properties."""
@@ -32,11 +33,14 @@ class Agent:
         if self.energy > self.max_energy:
             raise ValueError("Energy cannot exceed maximum energy.")
 
+        if self.survival_time < 0:
+            raise ValueError("Survival time cannot be negative.")
+
         if self.energy == 0:
             self.alive = False
 
     def update(self, delta_time: float) -> None:
-        """Update the position of a living agent."""
+        """Update the position and survival time of a living agent."""
         if delta_time < 0:
             raise ValueError("Delta time cannot be negative.")
 
@@ -45,6 +49,7 @@ class Agent:
 
         displacement = self.velocity * delta_time
         self.position = self.position + displacement
+        self.survival_time += delta_time
 
     def receive_resources(self, amount: float) -> None:
         """Add collected resources to a living agent."""
