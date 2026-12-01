@@ -10,6 +10,7 @@ class SimulationLoop:
     simulation: Simulation
     fixed_delta_time: float = 1.0 / 60.0
     accumulator: float = 0.0
+    autonomous: bool = False
 
     def __post_init__(self) -> None:
         """Validate the loop configuration."""
@@ -28,7 +29,11 @@ class SimulationLoop:
         updates = 0
 
         while self.accumulator + 1e-12 >= self.fixed_delta_time:
-            self.simulation.update(self.fixed_delta_time)
+            if self.autonomous:
+                self.simulation.update_autonomous(self.fixed_delta_time)
+            else:
+                self.simulation.update(self.fixed_delta_time)
+
             self.accumulator -= self.fixed_delta_time
 
             if abs(self.accumulator) < 1e-12:
