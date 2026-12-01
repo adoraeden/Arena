@@ -85,6 +85,23 @@ class Simulation:
 
         return decision
 
+    def update_autonomous(self, delta_time: float) -> None:
+        """Run one complete autonomous behaviour cycle."""
+        if delta_time < 0:
+            raise ValueError("Delta time cannot be negative.")
+
+        # First, calculate decisions using the current world state.
+        decisions = [
+            (agent, self.decide_agent(agent)) for agent in self.agents if agent.alive
+        ]
+
+        # Then execute all decisions.
+        for agent, decision in decisions:
+            self.action_executor.execute(agent, decision)
+
+        # Finally, advance the simulation.
+        self.update(delta_time)
+
     def reproduce_agent(self, parent: Agent) -> Agent | None:
         """Create and register an offspring when its parent is eligible."""
         if parent not in self.agents:
