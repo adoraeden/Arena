@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from arena.agents.agent import Agent
+from arena.agents.decision import AgentDecision, DecisionSystem
 from arena.agents.perception import AgentPerception, PerceptionSystem
 from arena.evolution.fitness import FitnessEvaluator
 from arena.evolution.generation import GenerationManager
@@ -27,6 +28,7 @@ class Simulation:
     selection_manager: SelectionManager = field(default_factory=SelectionManager)
     generation_manager: GenerationManager = field(init=False)
     perception_system: PerceptionSystem = field(default_factory=PerceptionSystem)
+    decision_system: DecisionSystem = field(default_factory=DecisionSystem)
 
     def __post_init__(self) -> None:
         """Validate configuration and initialize generation management."""
@@ -67,6 +69,12 @@ class Simulation:
             resources=self.resources,
             world=self.world,
         )
+
+    def decide_agent(self, agent: Agent) -> AgentDecision:
+        """Choose an action using the agent's current perception."""
+        perception = self.observe_agent(agent)
+
+        return self.decision_system.decide(perception)
 
     def reproduce_agent(self, parent: Agent) -> Agent | None:
         """Create and register an offspring when its parent is eligible."""
