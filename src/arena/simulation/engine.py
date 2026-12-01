@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from arena.agents.agent import Agent
+from arena.agents.perception import AgentPerception, PerceptionSystem
 from arena.evolution.fitness import FitnessEvaluator
 from arena.evolution.generation import GenerationManager
 from arena.evolution.reproduction import ReproductionManager
@@ -25,6 +26,7 @@ class Simulation:
     fitness_evaluator: FitnessEvaluator = field(default_factory=FitnessEvaluator)
     selection_manager: SelectionManager = field(default_factory=SelectionManager)
     generation_manager: GenerationManager = field(init=False)
+    perception_system: PerceptionSystem = field(default_factory=PerceptionSystem)
 
     def __post_init__(self) -> None:
         """Validate configuration and initialize generation management."""
@@ -53,6 +55,18 @@ class Simulation:
     def add_resource(self, resource: Resource) -> None:
         """Add a resource to the simulation."""
         self.resources.append(resource)
+
+    def observe_agent(self, agent: Agent) -> AgentPerception:
+        """Return an observation of the environment from an agent's perspective."""
+        if not any(existing is agent for existing in self.agents):
+            raise ValueError("Agent must belong to this simulation.")
+
+        return self.perception_system.observe(
+            agent=agent,
+            agents=self.agents,
+            resources=self.resources,
+            world=self.world,
+        )
 
     def reproduce_agent(self, parent: Agent) -> Agent | None:
         """Create and register an offspring when its parent is eligible."""
