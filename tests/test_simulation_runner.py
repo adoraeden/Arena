@@ -127,3 +127,24 @@ def test_runner_rejects_clock_moving_backwards():
         runner.tick()
 
     assert agent.position == Vector2D(100, 100)
+
+
+def test_runner_integrates_survival_energy_and_generation_statistics():
+    runner, clock, agent, simulation = create_runner()
+
+    runner.start()
+    clock.advance(0.04)
+
+    updates = runner.tick()
+
+    assert updates == 2
+    assert agent.survival_time == pytest.approx(0.04)
+    assert agent.energy == pytest.approx(99.96)
+
+    snapshot = simulation.record_generation_statistics()
+
+    assert snapshot.generation_number == 1
+    assert snapshot.total_agents == 1
+    assert snapshot.living_agents == 1
+    assert snapshot.dead_agents == 0
+    assert snapshot.average_fitness == pytest.approx(0.04)
