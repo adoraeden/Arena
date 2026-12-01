@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 
+from arena.agents.action import ActionExecutor
 from arena.agents.agent import Agent
 from arena.agents.decision import AgentDecision, DecisionSystem
 from arena.agents.perception import AgentPerception, PerceptionSystem
@@ -29,6 +30,7 @@ class Simulation:
     generation_manager: GenerationManager = field(init=False)
     perception_system: PerceptionSystem = field(default_factory=PerceptionSystem)
     decision_system: DecisionSystem = field(default_factory=DecisionSystem)
+    action_executor: ActionExecutor = field(default_factory=ActionExecutor)
 
     def __post_init__(self) -> None:
         """Validate configuration and initialize generation management."""
@@ -75,6 +77,13 @@ class Simulation:
         perception = self.observe_agent(agent)
 
         return self.decision_system.decide(perception)
+
+    def execute_agent_action(self, agent: Agent) -> AgentDecision:
+        """Decide and execute an action for an agent."""
+        decision = self.decide_agent(agent)
+        self.action_executor.execute(agent, decision)
+
+        return decision
 
     def reproduce_agent(self, parent: Agent) -> Agent | None:
         """Create and register an offspring when its parent is eligible."""
