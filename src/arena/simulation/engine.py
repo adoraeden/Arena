@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 from arena.agents.agent import Agent
 from arena.evolution.fitness import FitnessEvaluator
+from arena.evolution.generation import GenerationManager
 from arena.evolution.reproduction import ReproductionManager
 from arena.evolution.selection import SelectionManager
 from arena.resources.resource import Resource
@@ -23,14 +24,17 @@ class Simulation:
     )
     fitness_evaluator: FitnessEvaluator = field(default_factory=FitnessEvaluator)
     selection_manager: SelectionManager = field(default_factory=SelectionManager)
+    generation_manager: GenerationManager = field(init=False)
 
     def __post_init__(self) -> None:
-        """Validate simulation configuration."""
+        """Validate configuration and initialize generation management."""
         if self.collection_rate <= 0:
             raise ValueError("Collection rate must be greater than zero.")
 
         if self.energy_consumption_rate < 0:
             raise ValueError("Energy consumption rate cannot be negative.")
+
+        self.generation_manager = GenerationManager(evaluator=self.fitness_evaluator)
 
     @property
     def surviving_agent_count(self) -> int:
@@ -68,6 +72,14 @@ class Simulation:
             self.agents,
             self.fitness_evaluator,
         )
+
+    def record_generation_statistics(self):
+        """Record and return a snapshot of the current population."""
+        return self.generation_manager.record_statistics(self.agents)
+
+    def advance_generation(self) -> int:
+        """Explicitly advance to the next generation."""
+        return self.generation_manager.advance_generation()
 
     def _collect_resources(self, agent: Agent, delta_time: float) -> None:
         """Collect resources that overlap the agent."""
