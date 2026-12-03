@@ -23,8 +23,8 @@ class AgentDecision:
 
 
 @dataclass
-class DecisionSystem:
-    """Choose an agent's next behaviour from its perception."""
+class RuleBasedPolicy:
+    """Choose an agent's next behaviour using hand-written rules."""
 
     boundary_threshold: float = 0.1
     agent_avoidance_threshold: float = 0.1
@@ -106,3 +106,12 @@ class DecisionSystem:
             return None
 
         return direction.normalized()
+
+        if direction.magnitude() == 0:
+            return None
+
+        return direction.normalized()
+
+
+# Backward compatibility for existing ARENA code.
+DecisionSystem = RuleBasedPolicy
