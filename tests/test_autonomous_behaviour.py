@@ -1,7 +1,6 @@
 import pytest
 
 from arena.agents.agent import Agent
-from arena.agents.decision import DecisionType
 from arena.core.vector import Vector2D
 from arena.resources.resource import Resource
 from arena.simulation.engine import Simulation
