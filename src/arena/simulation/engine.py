@@ -4,6 +4,7 @@ from arena.agents.action import ActionExecutor
 from arena.agents.agent import Agent
 from arena.agents.decision import AgentDecision, DecisionSystem
 from arena.agents.perception import AgentPerception, PerceptionSystem
+from arena.agents.policy import AgentPolicy
 from arena.evolution.fitness import FitnessEvaluator
 from arena.evolution.generation import GenerationManager
 from arena.evolution.reproduction import ReproductionManager
@@ -29,7 +30,7 @@ class Simulation:
     selection_manager: SelectionManager = field(default_factory=SelectionManager)
     generation_manager: GenerationManager = field(init=False)
     perception_system: PerceptionSystem = field(default_factory=PerceptionSystem)
-    decision_system: DecisionSystem = field(default_factory=DecisionSystem)
+    decision_system: AgentPolicy = field(default_factory=DecisionSystem)
     action_executor: ActionExecutor = field(default_factory=ActionExecutor)
 
     def __post_init__(self) -> None:
