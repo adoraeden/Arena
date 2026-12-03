@@ -8,6 +8,7 @@ from arena.agents.decision import (
 )
 from arena.agents.policy import AgentPolicy
 from arena.core.vector import Vector2D
+from arena.resources.resource import Resource
 from arena.simulation.engine import Simulation
 
 
@@ -61,3 +62,23 @@ def test_simulation_uses_injected_policy_to_make_decisions() -> None:
 
     assert decision.action == DecisionType.IDLE
     assert decision.direction == Vector2D(0.0, 0.0)
+
+
+def test_default_policy_prioritizes_boundary_avoidance_over_resource_seeking() -> None:
+    simulation = Simulation()
+
+    agent = Agent(
+        position=Vector2D(10.0, 350.0),
+        velocity=Vector2D(0.0, 0.0),
+    )
+    resource = Resource(
+        position=Vector2D(500.0, 350.0),
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    decision = simulation.decide_agent(agent)
+
+    assert decision.action == DecisionType.AVOID_BOUNDARY
+    assert decision.direction == Vector2D(1.0, 0.0)
