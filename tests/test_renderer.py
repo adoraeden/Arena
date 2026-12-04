@@ -4,12 +4,13 @@ from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
 from arena.resources.resource import Resource
 from arena.simulation.engine import Simulation
+from arena.simulation.world import WorldBounds
 from arena.visualization.renderer import SimulationRenderer
 
 
 class FakeWindow:
     def __init__(self):
-        self.screen = object()
+        self.screen = pygame.Surface((1000, 700))
 
 
 def test_renderer_draws_agent_at_rounded_position(monkeypatch):
@@ -137,3 +138,26 @@ def test_renderer_does_not_draw_depleted_resources(monkeypatch):
     renderer.render(simulation)
 
     assert drawn_circles == []
+
+
+def test_renderer_draws_world_boundary(monkeypatch):
+    drawn_rectangles = []
+
+    def fake_draw_rect(surface, color, rectangle, width=0):
+        drawn_rectangles.append((surface, color, rectangle, width))
+
+    monkeypatch.setattr(pygame.draw, "rect", fake_draw_rect)
+
+    simulation = Simulation()
+    simulation.world = WorldBounds(width=800, height=600)
+
+    window = FakeWindow()
+    renderer = SimulationRenderer(window)
+
+    renderer.render(simulation)
+
+    assert len(drawn_rectangles) == 1
+    assert drawn_rectangles[0][0] is window.screen
+    assert drawn_rectangles[0][1] == renderer.world_color
+    assert drawn_rectangles[0][2] == (0, 0, 800, 600)
+    assert drawn_rectangles[0][3] == 2

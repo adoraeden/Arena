@@ -12,13 +12,27 @@ class SimulationRenderer:
         window: SimulationWindow,
         agent_color: tuple[int, int, int] = (70, 180, 255),
         resource_color: tuple[int, int, int] = (100, 220, 120),
+        world_color: tuple[int, int, int] = (90, 100, 120),
     ) -> None:
         self.window = window
         self.agent_color = agent_color
         self.resource_color = resource_color
+        self.world_color = world_color
 
     def render(self, simulation: Simulation) -> None:
-        """Draw available resources and agents."""
+        """Draw the world boundary, resources and agents."""
+        pygame.draw.rect(
+            self.window.screen,
+            self.world_color,
+            (
+                0,
+                0,
+                simulation.world.width,
+                simulation.world.height,
+            ),
+            width=2,
+        )
+
         for resource in simulation.resources:
             if resource.quantity <= 0:
                 continue
