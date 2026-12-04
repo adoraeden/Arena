@@ -194,4 +194,78 @@ def test_renderer_uses_different_colors_for_living_and_dead_agents(monkeypatch):
         renderer.agent_color,
         renderer.dead_agent_color,
     ]
-    
+
+def test_renderer_draws_energy_bar_above_agent(monkeypatch):
+    drawn_rectangles = []
+
+    def fake_draw_rect(surface, color, rectangle, width=0):
+        drawn_rectangles.append((color, rectangle, width))
+
+    monkeypatch.setattr(pygame.draw, "rect", fake_draw_rect)
+
+    simulation = Simulation()
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(0, 0),
+        energy=50.0,
+        max_energy=100.0,
+    )
+    simulation.add_agent(agent)
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    # The first rectangle is the world boundary.
+    # The next two should be the energy bar background and fill.
+    assert len(drawn_rectangles) == 3
+    assert drawn_rectangles[1][1] == (88, 85, 24, 4)
+    assert drawn_rectangles[2][1] == (88, 85, 12, 4)
+
+
+def test_renderer_draws_full_energy_bar(monkeypatch):
+    drawn_rectangles = []
+
+    def fake_draw_rect(surface, color, rectangle, width=0):
+        drawn_rectangles.append(rectangle)
+
+    monkeypatch.setattr(pygame.draw, "rect", fake_draw_rect)
+
+    simulation = Simulation()
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(0, 0),
+        energy=100.0,
+        max_energy=100.0,
+    )
+    simulation.add_agent(agent)
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_rectangles[-1] == (88, 85, 24, 4)
+
+
+def test_renderer_draws_empty_energy_bar_for_dead_agent(monkeypatch):
+    drawn_rectangles = []
+
+    def fake_draw_rect(surface, color, rectangle, width=0):
+        drawn_rectangles.append(rectangle)
+
+    monkeypatch.setattr(pygame.draw, "rect", fake_draw_rect)
+
+    simulation = Simulation()
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(0, 0),
+        energy=100.0,
+        max_energy=100.0,
+    )
+    agent.alive = False
+    simulation.add_agent(agent)
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    # World boundary and energy-bar background only; no filled bar.
+    assert len(drawn_rectangles) == 2
+    assert drawn_rectangles[-1] == (88, 85, 24, 4)
