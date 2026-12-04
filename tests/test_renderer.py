@@ -161,3 +161,37 @@ def test_renderer_draws_world_boundary(monkeypatch):
     assert drawn_rectangles[0][1] == renderer.world_color
     assert drawn_rectangles[0][2] == (0, 0, 800, 600)
     assert drawn_rectangles[0][3] == 2
+
+
+def test_renderer_uses_different_colors_for_living_and_dead_agents(monkeypatch):
+    drawn_circles = []
+
+    def fake_draw_circle(surface, color, position, radius):
+        drawn_circles.append(color)
+
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
+
+    simulation = Simulation()
+
+    living_agent = Agent(
+        Vector2D(100, 100),
+        Vector2D(0, 0),
+    )
+
+    dead_agent = Agent(
+        Vector2D(200, 200),
+        Vector2D(0, 0),
+    )
+    dead_agent.alive = False
+
+    simulation.add_agent(living_agent)
+    simulation.add_agent(dead_agent)
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_circles == [
+        renderer.agent_color,
+        renderer.dead_agent_color,
+    ]
+    

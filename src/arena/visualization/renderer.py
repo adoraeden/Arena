@@ -13,11 +13,13 @@ class SimulationRenderer:
         agent_color: tuple[int, int, int] = (70, 180, 255),
         resource_color: tuple[int, int, int] = (100, 220, 120),
         world_color: tuple[int, int, int] = (90, 100, 120),
+        dead_agent_color: tuple[int, int, int] = (120, 120, 120),
     ) -> None:
         self.window = window
         self.agent_color = agent_color
         self.resource_color = resource_color
         self.world_color = world_color
+        self.dead_agent_color = dead_agent_color
 
     def render(self, simulation: Simulation) -> None:
         """Draw the world boundary, resources and agents."""
@@ -55,9 +57,15 @@ class SimulationRenderer:
                 round(agent.position.y),
             )
 
+            color = (
+                self.agent_color
+                if agent.alive
+                else self.dead_agent_color
+            )
+
             pygame.draw.circle(
                 self.window.screen,
-                self.agent_color,
+                color,
                 position,
                 agent.radius,
             )
