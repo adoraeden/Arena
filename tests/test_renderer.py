@@ -269,3 +269,58 @@ def test_renderer_draws_empty_energy_bar_for_dead_agent(monkeypatch):
     # World boundary and energy-bar background only; no filled bar.
     assert len(drawn_rectangles) == 2
     assert drawn_rectangles[-1] == (88, 85, 24, 4)
+
+
+def test_renderer_uses_green_for_abundant_resources(monkeypatch):
+    drawn_circles = []
+
+    def fake_draw_circle(surface, color, position, radius):
+        drawn_circles.append(color)
+
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
+
+    simulation = Simulation()
+    simulation.add_resource(Resource(Vector2D(100, 100), quantity=80))
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_circles == [renderer.resource_color]
+
+
+def test_renderer_uses_yellow_for_low_quantity_resources(monkeypatch):
+    drawn_circles = []
+
+    def fake_draw_circle(surface, color, position, radius):
+        drawn_circles.append(color)
+
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
+
+    simulation = Simulation()
+    simulation.add_resource(Resource(Vector2D(100, 100), quantity=25))
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_circles == [renderer.low_resource_color]
+
+
+def test_renderer_uses_different_colors_for_resource_quantities(monkeypatch):
+    drawn_circles = []
+
+    def fake_draw_circle(surface, color, position, radius):
+        drawn_circles.append(color)
+
+    monkeypatch.setattr(pygame.draw, "circle", fake_draw_circle)
+
+    simulation = Simulation()
+    simulation.add_resource(Resource(Vector2D(100, 100), quantity=80))
+    simulation.add_resource(Resource(Vector2D(200, 200), quantity=25))
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_circles == [
+        renderer.resource_color,
+        renderer.low_resource_color,
+    ]

@@ -19,6 +19,7 @@ class SimulationRenderer:
         self.window = window
         self.agent_color = agent_color
         self.resource_color = resource_color
+        self.low_resource_color = (240, 200, 70)
         self.world_color = world_color
         self.dead_agent_color = dead_agent_color
 
@@ -43,9 +44,16 @@ class SimulationRenderer:
                 round(resource.position.x),
                 round(resource.position.y),
             )
+
+            color = (
+                self.resource_color
+                if resource.quantity > 50
+                else self.low_resource_color
+            )
+
             pygame.draw.circle(
                 self.window.screen,
-                self.resource_color,
+                color,
                 position,
                 resource.radius,
             )
