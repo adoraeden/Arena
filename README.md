@@ -1,84 +1,102 @@
 # ARENA
-
 ### Adaptive Intelligence Research Laboratory
 
-**A laboratory for artificial life, autonomous agents, and evolving intelligence.**
+**An experimental platform for artificial life, autonomous agents, and evolving intelligence.**
 
----
+ARENA is a simulation and research project exploring how intelligent behaviour emerges through interaction, adaptation, learning, and evolution in artificial environments.
 
-## The Idea
+The goal is to build a world populated by autonomous agents that explore, gather resources, survive, reproduce, learn, and interact with one another.
 
-What happens when artificial agents are given an environment, limited resources, and the freedom to make their own decisions?
+## Research Domains
 
-Do they adapt? Compete? Cooperate? Develop strategies? Survive?
+- **Artificial Life** — Survival, resource dynamics, population growth, and artificial ecosystems.
+- **Adaptive Intelligence** — Autonomous decision-making and behavioural adaptation.
+- **Evolutionary Computation** — Genetic algorithms, mutation, selection, and fitness optimization.
+- **Neural Intelligence** — Neural networks and intelligent agent architectures.
+- **Reinforcement Learning** — Learning through environmental interaction and rewards.
+- **Multi-Agent Systems** — Cooperation, competition, and distributed decision-making.
+- **Swarm Intelligence** — Collective behaviour and decentralized coordination.
 
-**ARENA exists to explore these questions through simulation, experimentation, and computational intelligence.**
+## Core Architecture
 
-It is an ongoing research and engineering project focused on understanding how intelligent behaviour can emerge from relatively simple artificial systems.
+- **Simulation Engine** — World state, update cycles, and time-step management.
+- **Agent Architecture** — Agent state, movement, perception, and behaviour.
+- **Environment** — World boundaries, resources, harvesting, and regeneration.
+- **Intelligence Systems** — Policies, learning algorithms, and decision-making.
+- **Evolutionary Systems** — Fitness, selection, inheritance, and mutation.
+- **Visualization** — Real-time simulation rendering and behavioural observation.
+- **Analytics** — Population statistics, resource metrics, and experiment evaluation.
 
-## Research Frontiers
+## Technology Stack
 
-- **Adaptive Intelligence** — How agents respond to unfamiliar environments and changing conditions.
-- **Artificial Life** — Simulating survival, resource competition, and evolving populations.
-- **Evolutionary Computation** — Exploring selection, mutation, optimization, and adaptation.
-- **Reinforcement Learning** — Studying how agents improve through interaction and experience.
-- **Multi-Agent Systems** — Investigating cooperation, competition, coordination, and emergent behaviour.
-- **Swarm Intelligence** — Exploring collective behaviour through decentralized decision-making.
-- **Neural Intelligence** — Experimenting with neural networks and alternative decision architectures.
-
-## Inside the Laboratory
-
-ARENA is being developed as a modular simulation and experimentation framework.
-
-| System | Purpose |
+| Category | Technologies |
 |---|---|
-| Simulation Engine | Controls the world and its update cycle |
-| Agent Architecture | Defines agent state, movement, and behaviour |
-| Environment | Manages boundaries, resources, and interactions |
-| Intelligence Systems | Provides decision-making and learning mechanisms |
-| Visualization | Makes agent behaviour observable |
-| Experiments | Supports controlled testing and comparison |
+| Core | Python, NumPy, Pygame-CE |
+| Machine Learning | PyTorch |
+| Scientific Analysis | Matplotlib, Pandas |
+| Testing | Pytest |
+| Code Quality | Ruff |
+| Version Control | Git, GitHub |
 
-## Technology
+## Development Roadmap
 
-**Core:** Python · NumPy · Pygame-CE
+| Phase | Focus | Status |
+|---|---|---|
+| 0–1 | Project Foundations & Simulation Engine | Complete |
+| 2 | Autonomous Agent Foundations | Complete |
+| 3 | Visualization Foundations | Complete |
+| 4 | Artificial-Life Environment | Complete |
+| 5 | Agent Lifecycle & Survival | Next |
+| 6 | Living World Integration | Planned |
+| 7 | Evolutionary Intelligence | Planned |
+| 8 | Neural Networks & Reinforcement Learning | Planned |
+| 9 | Multi-Agent Intelligence | Planned |
+| 10 | Swarm Intelligence | Planned |
+| 11 | Advanced Artificial-Life Environments | Planned |
+| 12 | Research & Experimentation Platform | Planned |
 
-**Testing & Quality:** Pytest · Ruff
+## Technical Highlights
 
-**Planned Research Tools:** PyTorch · Matplotlib · Pandas
+**Implemented foundations**
+- Continuous simulation loop with controlled time-step updates.
+- Vector-based agent movement and world-boundary handling.
+- Autonomous agent perception, policies, and action execution.
+- Resource spawning, harvesting, regeneration, and depletion.
+- Resource population statistics and environmental analytics.
+- Pygame-based visualization of agents, energy, and resources.
 
-**Development:** Git · GitHub
+**Engineering practices**
+- Modular, testable simulation architecture.
+- Deterministic resource placement through seeded randomness.
+- Unit and integration testing with Pytest.
+- Static analysis and formatting with Ruff.
+- Incremental development through milestone-based Git commits.
 
-## Research Roadmap
+  ## Competitive Intelligence & Problem Solving
 
-| Phase | Direction |
-|---|---|
-| 0 | Foundations and architecture |
-| 1 | Simulation engine |
-| 2 | Autonomous agents |
-| 3 | Simulation visualization |
-| 4 | Learning and decision systems |
-| 5 | Evolutionary intelligence |
-| 6 | Multi-agent intelligence |
-| 7 | Experimental evaluation |
-| 8 | Advanced intelligence research |
+ARENA will introduce controlled challenges and competitive experiments to evaluate how different agents solve problems and adapt to constraints.
 
-## Current State
+Research directions:
+- **Problem-Solving Environments** — Navigation, resource allocation, survival challenges, and optimization tasks.
+- **Agent Competitions** — Agents competing for limited resources and environmental advantages.
+- **Strategy Evaluation** — Comparing decision policies through measurable performance.
+- **Intelligence Benchmarking** — Evaluating agents on task completion, efficiency, adaptability, and survival.
+- **Competitive Co-evolution** — Studying how competing agents influence one another's strategies over successive generations.
+- **Dynamic Challenges** — Testing agents against changing rules, environments, and resource availability.
 
-**Phase 3 — Visualization**
+The objective is to move beyond simply observing agent behaviour and begin measuring their ability to solve increasingly complex problems.
 
-The simulation can now display moving agents, world boundaries, resource availability, and agent energy. Living and dead agents are visually distinguishable.
 
-Movement, resource interaction, energy consumption, and survival behaviour are being verified through simulation runs and automated tests.
+## Current Status
 
-**Quality checks:** 275 tests passing · Ruff checks passing.
+<badge color="success">Phase 4 Complete</badge>
 
-## The Vision
+**Latest milestone:** M43 — Environmental Resource Analytics
 
-Build artificial worlds. Introduce intelligent agents. Give them problems to solve.
+**Test suite:** 336 passing tests.
 
-Then observe what happens.
+## Vision
 
-**ARENA — Where artificial intelligence meets artificial life.**
+A continuously evolving artificial world where different forms of intelligence can be built, tested, and studied.
 
-*Build. Experiment. Observe. Evolve.*
+**Build. Experiment. Observe. Evolve.**
