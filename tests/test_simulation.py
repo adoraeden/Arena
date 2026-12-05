@@ -206,3 +206,55 @@ def test_zero_delta_time_does_not_collect_resources():
 
     assert agent.resources_collected == 0
     assert resource.quantity == 100
+
+
+def test_simulation_automatically_spawns_resources():
+    simulation = Simulation()
+
+    assert len(simulation.resources) == 0
+
+    simulation.update(4.0)
+
+    assert len(simulation.resources) == 0
+
+    simulation.update(1.0)
+
+    assert len(simulation.resources) == 2
+
+
+def test_simulation_spawns_resources_over_time():
+    simulation = Simulation()
+
+    simulation.update(5.0)
+
+    assert len(simulation.resources) == 2
+
+    simulation.update(5.0)
+
+    assert len(simulation.resources) == 4
+
+
+def test_simulation_spawning_respects_active_resource_limit():
+    simulation = Simulation()
+
+    simulation.resource_spawner.max_active_resources = 2
+
+    simulation.update(5.0)
+    simulation.update(5.0)
+
+    assert len(simulation.resources) == 2
+
+
+def test_simulation_preserves_initial_resources():
+    simulation = Simulation()
+
+    initial_resource = Resource(
+        position=Vector2D(100, 100),
+        quantity=100.0,
+    )
+    simulation.add_resource(initial_resource)
+
+    simulation.update(5.0)
+
+    assert initial_resource in simulation.resources
+    assert len(simulation.resources) == 3

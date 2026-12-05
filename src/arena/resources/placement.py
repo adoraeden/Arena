@@ -27,6 +27,8 @@ class ResourcePlacer:
         count: int,
         quantity: float = 100.0,
         radius: int = 10,
+        existing_resources: list[Resource] | None = None,
+        occupied_positions: list[tuple[Vector2D, float]] | None = None,
     ) -> list[Resource]:
         """Create resources at random, non-overlapping positions."""
         if count < 0:
@@ -39,6 +41,12 @@ class ResourcePlacer:
             raise ValueError("Resources cannot fit inside the world.")
 
         resources: list[Resource] = []
+        existing_resources = existing_resources or []
+        occupied_positions = occupied_positions or []
+
+        occupied = [
+            (resource.position, resource.radius) for resource in existing_resources
+        ] + occupied_positions
 
         for _ in range(count):
             for _ in range(self.max_attempts_per_resource):
@@ -53,9 +61,13 @@ class ResourcePlacer:
                     radius=radius,
                 )
 
+                all_occupied = occupied + [
+                    (resource.position, resource.radius) for resource in resources
+                ]
+
                 if all(
-                    position.distance_to(existing.position) >= radius + existing.radius
-                    for existing in resources
+                    position.distance_to(existing_position) >= radius + existing_radius
+                    for existing_position, existing_radius in all_occupied
                 ):
                     resources.append(candidate)
                     break

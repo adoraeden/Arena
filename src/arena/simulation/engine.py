@@ -10,6 +10,7 @@ from arena.evolution.generation import GenerationManager
 from arena.evolution.reproduction import ReproductionManager
 from arena.evolution.selection import SelectionManager
 from arena.resources.resource import Resource
+from arena.resources.spawner import ResourceSpawner
 from arena.simulation.world import WorldBounds
 
 
@@ -32,6 +33,7 @@ class Simulation:
     perception_system: PerceptionSystem = field(default_factory=PerceptionSystem)
     decision_system: AgentPolicy = field(default_factory=RuleBasedPolicy)
     action_executor: ActionExecutor = field(default_factory=ActionExecutor)
+    resource_spawner: ResourceSpawner | None = None
 
     def __post_init__(self) -> None:
         """Validate configuration and initialize generation management."""
@@ -42,6 +44,8 @@ class Simulation:
             raise ValueError("Energy consumption rate cannot be negative.")
 
         self.generation_manager = GenerationManager(evaluator=self.fitness_evaluator)
+        if self.resource_spawner is None:
+            self.resource_spawner = ResourceSpawner(world=self.world)
 
     @property
     def surviving_agent_count(self) -> int:
@@ -167,3 +171,11 @@ class Simulation:
             self._consume_agent_energy(agent, delta_time)
 
         self.elapsed_time += delta_time
+
+        if self.resource_spawner is not None:
+            new_resources = self.resource_spawner.update(
+                delta_time=delta_time,
+                resources=self.resources,
+                agents=self.agents,
+            )
+            self.resources.extend(new_resources)
