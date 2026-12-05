@@ -195,6 +195,7 @@ def test_renderer_uses_different_colors_for_living_and_dead_agents(monkeypatch):
         renderer.dead_agent_color,
     ]
 
+
 def test_renderer_draws_energy_bar_above_agent(monkeypatch):
     drawn_rectangles = []
 
@@ -396,3 +397,31 @@ def test_renderer_uses_red_for_critical_agent_energy(monkeypatch):
     renderer.render(simulation)
 
     assert drawn_rectangles[-1][0] == renderer.critical_energy_color
+
+
+def test_renderer_displays_agent_resources_collected(monkeypatch):
+    rendered_text = []
+
+    class FakeFont:
+        def render(self, text, antialias, color):
+            rendered_text.append((text, antialias, color))
+            return pygame.Surface((50, 15))
+
+    monkeypatch.setattr(
+        pygame.font,
+        "Font",
+        lambda font, size: FakeFont(),
+    )
+
+    simulation = Simulation()
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(0, 0),
+        resources_collected=30.5,
+    )
+    simulation.add_agent(agent)
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert ("R: 30.5", True, renderer.resource_text_color) in rendered_text

@@ -1,4 +1,3 @@
-
 import pygame
 
 from arena.simulation.engine import Simulation
@@ -23,6 +22,7 @@ class SimulationRenderer:
         self.world_color = world_color
         self.dead_agent_color = dead_agent_color
 
+        # Energy bar settings
         self.energy_bar_width = 24
         self.energy_bar_height = 4
         self.energy_bar_background_color = (50, 50, 50)
@@ -30,7 +30,21 @@ class SimulationRenderer:
         self.warning_energy_color = (240, 200, 70)
         self.critical_energy_color = (220, 60, 60)
 
+        # Resource text settings
+        self.resource_text_color = (220, 220, 220)
+        self.resource_font_size = 14
+
+        if not pygame.font.get_init():
+            pygame.font.init()
+
+        self.resource_font = pygame.font.Font(
+            None,
+            self.resource_font_size,
+        )
+
     def render(self, simulation: Simulation) -> None:
+        """Render the world, resources, and agents."""
+
         pygame.draw.rect(
             self.window.screen,
             self.world_color,
@@ -38,6 +52,7 @@ class SimulationRenderer:
             width=2,
         )
 
+        # Draw resources
         for resource in simulation.resources:
             if resource.quantity <= 0:
                 continue
@@ -60,6 +75,7 @@ class SimulationRenderer:
                 resource.radius,
             )
 
+        # Draw agents
         for agent in simulation.agents:
             position = (
                 round(agent.position.x),
@@ -76,8 +92,13 @@ class SimulationRenderer:
             )
 
             self._draw_energy_bar(agent, position)
+            self._draw_resource_text(agent, position)
 
-    def _draw_energy_bar(self, agent, position: tuple[int, int]) -> None:
+    def _draw_energy_bar(
+        self,
+        agent,
+        position: tuple[int, int],
+    ) -> None:
         """Draw an energy bar above an agent."""
 
         x = position[0] - self.energy_bar_width // 2
@@ -97,14 +118,15 @@ class SimulationRenderer:
         )
 
         energy_ratio = agent.energy / agent.max_energy if agent.alive else 0.0
+
         filled_width = round(self.energy_bar_width * energy_ratio)
 
         if energy_ratio <= 0.25:
             energy_color = self.critical_energy_color
         elif energy_ratio <= 0.50:
-           energy_color = self.warning_energy_color
+            energy_color = self.warning_energy_color
         else:
-           energy_color = self.energy_bar_color
+            energy_color = self.energy_bar_color
 
         if filled_width > 0:
             filled_rectangle = (
@@ -119,3 +141,30 @@ class SimulationRenderer:
                 energy_color,
                 filled_rectangle,
             )
+
+    def _draw_resource_text(
+        self,
+        agent,
+        position: tuple[int, int],
+    ) -> None:
+        """Display the agent's cumulative collected resources."""
+
+        text = f"R: {agent.resources_collected:.1f}"
+
+        text_surface = self.resource_font.render(
+            text,
+            True,
+            self.resource_text_color,
+        )
+
+        text_rectangle = text_surface.get_rect(
+            center=(
+                position[0],
+                position[1] + agent.radius + 11,
+            )
+        )
+
+        self.window.screen.blit(
+            text_surface,
+            text_rectangle,
+        )
