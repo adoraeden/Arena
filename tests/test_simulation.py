@@ -166,7 +166,11 @@ def test_agent_cannot_collect_more_than_resource_quantity():
     simulation = Simulation(collection_rate=20)
 
     agent = Agent(Vector2D(100, 100), Vector2D(0, 0))
-    resource = Resource(Vector2D(100, 100), quantity=5)
+    resource = Resource(
+        Vector2D(100, 100),
+        quantity=5,
+        regeneration_rate=0,
+    )
 
     simulation.add_agent(agent)
     simulation.add_resource(resource)
@@ -181,7 +185,11 @@ def test_depleted_resource_cannot_be_collected_again():
     simulation = Simulation(collection_rate=10)
 
     agent = Agent(Vector2D(100, 100), Vector2D(0, 0))
-    resource = Resource(Vector2D(100, 100), quantity=5)
+    resource = Resource(
+        Vector2D(100, 100),
+        quantity=5,
+        regeneration_rate=0,
+    )
 
     simulation.add_agent(agent)
     simulation.add_resource(resource)
@@ -258,3 +266,29 @@ def test_simulation_preserves_initial_resources():
 
     assert initial_resource in simulation.resources
     assert len(simulation.resources) == 3
+
+
+def test_agent_can_collect_resource_again_after_regeneration():
+    simulation = Simulation(collection_rate=10)
+
+    agent = Agent(Vector2D(100, 100), Vector2D(0, 0))
+    resource = Resource(
+        Vector2D(100, 100),
+        quantity=5,
+        regeneration_rate=2,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    # First update: agent collects the original resource.
+    simulation.update(0.5)
+
+    assert agent.resources_collected == pytest.approx(5)
+    assert resource.quantity == pytest.approx(1)
+
+    # Second update: the resource recovers before the agent collects again.
+    simulation.update(1.0)
+
+    assert agent.resources_collected == pytest.approx(8)
+    assert resource.quantity == pytest.approx(0)

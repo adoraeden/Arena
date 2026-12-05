@@ -161,6 +161,10 @@ class Simulation:
         if delta_time < 0:
             raise ValueError("Delta time cannot be negative.")
 
+            # Regenerate existing resources before agents interact with them.
+        for resource in self.resources:
+            resource.regenerate(delta_time)
+
         for agent in self.agents:
             if not agent.alive:
                 continue
