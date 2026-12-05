@@ -27,6 +27,8 @@ class SimulationRenderer:
         self.energy_bar_height = 4
         self.energy_bar_background_color = (50, 50, 50)
         self.energy_bar_color = (80, 200, 120)
+        self.warning_energy_color = (240, 200, 70)
+        self.critical_energy_color = (220, 60, 60)
 
     def render(self, simulation: Simulation) -> None:
         pygame.draw.rect(
@@ -97,6 +99,13 @@ class SimulationRenderer:
         energy_ratio = agent.energy / agent.max_energy if agent.alive else 0.0
         filled_width = round(self.energy_bar_width * energy_ratio)
 
+        if energy_ratio <= 0.25:
+            energy_color = self.critical_energy_color
+        elif energy_ratio <= 0.50:
+           energy_color = self.warning_energy_color
+        else:
+           energy_color = self.energy_bar_color
+
         if filled_width > 0:
             filled_rectangle = (
                 x,
@@ -107,6 +116,6 @@ class SimulationRenderer:
 
             pygame.draw.rect(
                 self.window.screen,
-                self.energy_bar_color,
+                energy_color,
                 filled_rectangle,
             )

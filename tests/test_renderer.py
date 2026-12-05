@@ -324,3 +324,75 @@ def test_renderer_uses_different_colors_for_resource_quantities(monkeypatch):
         renderer.resource_color,
         renderer.low_resource_color,
     ]
+
+
+def test_renderer_uses_green_for_healthy_agent_energy(monkeypatch):
+    drawn_rectangles = []
+
+    def fake_draw_rect(surface, color, rectangle, width=0):
+        drawn_rectangles.append((color, rectangle))
+
+    monkeypatch.setattr(pygame.draw, "rect", fake_draw_rect)
+
+    simulation = Simulation()
+    simulation.add_agent(
+        Agent(
+            Vector2D(100, 100),
+            Vector2D(0, 0),
+            energy=80,
+            max_energy=100,
+        )
+    )
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_rectangles[-1][0] == renderer.energy_bar_color
+
+
+def test_renderer_uses_yellow_for_warning_agent_energy(monkeypatch):
+    drawn_rectangles = []
+
+    def fake_draw_rect(surface, color, rectangle, width=0):
+        drawn_rectangles.append((color, rectangle))
+
+    monkeypatch.setattr(pygame.draw, "rect", fake_draw_rect)
+
+    simulation = Simulation()
+    simulation.add_agent(
+        Agent(
+            Vector2D(100, 100),
+            Vector2D(0, 0),
+            energy=40,
+            max_energy=100,
+        )
+    )
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_rectangles[-1][0] == renderer.warning_energy_color
+
+
+def test_renderer_uses_red_for_critical_agent_energy(monkeypatch):
+    drawn_rectangles = []
+
+    def fake_draw_rect(surface, color, rectangle, width=0):
+        drawn_rectangles.append((color, rectangle))
+
+    monkeypatch.setattr(pygame.draw, "rect", fake_draw_rect)
+
+    simulation = Simulation()
+    simulation.add_agent(
+        Agent(
+            Vector2D(100, 100),
+            Vector2D(0, 0),
+            energy=20,
+            max_energy=100,
+        )
+    )
+
+    renderer = SimulationRenderer(FakeWindow())
+    renderer.render(simulation)
+
+    assert drawn_rectangles[-1][0] == renderer.critical_energy_color
