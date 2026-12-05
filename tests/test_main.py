@@ -59,19 +59,19 @@ def test_create_application_matches_world_to_window(monkeypatch):
     assert simulation.world.height == 800
 
 
-def test_create_application_uses_expected_resource_positions(monkeypatch):
+def test_create_application_uses_reproducible_resource_positions(monkeypatch):
     monkeypatch.setattr("arena.__main__.SimulationWindow", FakeWindow)
 
-    application = create_application()
-    simulation = application.runner.simulation_loop.simulation
+    first_application = create_application()
+    second_application = create_application()
 
-    positions = [resource.position for resource in simulation.resources]
+    first_simulation = first_application.runner.simulation_loop.simulation
+    second_simulation = second_application.runner.simulation_loop.simulation
 
-    assert positions == [
-        Vector2D(250, 225),
-        Vector2D(380, 330),
-        Vector2D(615, 375),
-    ]
+    first_positions = [resource.position for resource in first_simulation.resources]
+    second_positions = [resource.position for resource in second_simulation.resources]
+
+    assert first_positions == second_positions
 
 
 def test_main_runs_application(monkeypatch):
