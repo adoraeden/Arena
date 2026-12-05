@@ -336,3 +336,61 @@ def test_resource_statistics_update_after_harvesting():
     assert simulation.full_resource_count == 0
     assert simulation.depleted_resource_count == 1
     assert simulation.total_resource_quantity == 0
+
+
+def test_simulation_analytics_tracks_actual_harvesting():
+    simulation = Simulation(collection_rate=10)
+
+    agent = Agent(Vector2D(100, 100), Vector2D(0, 0))
+    resource = Resource(
+        Vector2D(100, 100),
+        quantity=5,
+        regeneration_rate=0,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+    simulation.update(1.0)
+
+    assert simulation.resource_analytics.total_harvested == pytest.approx(5)
+
+
+def test_simulation_analytics_tracks_regeneration():
+    simulation = Simulation()
+
+    resource = Resource(
+        Vector2D(100, 100),
+        quantity=50,
+        regeneration_rate=2,
+    )
+    simulation.add_resource(resource)
+
+    simulation.update(3.0)
+
+    assert simulation.resource_analytics.total_regenerated == pytest.approx(6)
+
+
+def test_simulation_analytics_tracks_dynamic_spawning():
+    simulation = Simulation()
+
+    simulation.update(5.0)
+
+    assert simulation.resource_analytics.total_spawned == pytest.approx(200)
+
+
+def test_simulation_records_resource_analytics_snapshot():
+    simulation = Simulation()
+
+    simulation.add_resource(Resource(Vector2D(100, 100), quantity=50))
+
+    # Prevent automatic spawning during this snapshot test.
+    simulation.resource_spawner.spawn_interval = 1000
+
+    simulation.update(5.0)
+
+    snapshot = simulation.record_resource_analytics()
+
+    assert snapshot.simulation_time == pytest.approx(5)
+    assert snapshot.resource_count == 1
+    assert snapshot.current_resource_quantity == pytest.approx(60)
+    assert len(simulation.resource_analytics.history) == 1

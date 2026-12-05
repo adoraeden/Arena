@@ -5,6 +5,10 @@ from arena.agents.agent import Agent
 from arena.agents.decision import AgentDecision, RuleBasedPolicy
 from arena.agents.perception import AgentPerception, PerceptionSystem
 from arena.agents.policy import AgentPolicy
+from arena.analytics.resources import (
+    ResourceAnalytics,
+    ResourceAnalyticsSnapshot,
+)
 from arena.evolution.fitness import FitnessEvaluator
 from arena.evolution.generation import GenerationManager
 from arena.evolution.reproduction import ReproductionManager
@@ -34,6 +38,7 @@ class Simulation:
     decision_system: AgentPolicy = field(default_factory=RuleBasedPolicy)
     action_executor: ActionExecutor = field(default_factory=ActionExecutor)
     resource_spawner: ResourceSpawner | None = None
+    resource_analytics: ResourceAnalytics = field(default_factory=ResourceAnalytics)
 
     def __post_init__(self) -> None:
         """Validate configuration and initialize generation management."""
@@ -186,6 +191,7 @@ class Simulation:
             if distance <= collection_distance:
                 requested_amount = self.collection_rate * delta_time
                 harvested = resource.harvest(requested_amount)
+                self.resource_analytics.record_harvest(harvested)
                 agent.receive_resources(harvested)
 
     def _consume_agent_energy(self, agent: Agent, delta_time: float) -> None:
@@ -193,14 +199,22 @@ class Simulation:
         amount = self.energy_consumption_rate * delta_time
         agent.consume_energy(amount)
 
+    def record_resource_analytics(self) -> ResourceAnalyticsSnapshot:
+        """Record a snapshot of the current resource environment."""
+        return self.resource_analytics.record_snapshot(
+            simulation_time=self.elapsed_time,
+            resources=self.resources,
+        )
+
     def update(self, delta_time: float) -> None:
         """Advance living agents and update simulation time."""
         if delta_time < 0:
             raise ValueError("Delta time cannot be negative.")
 
-            # Regenerate existing resources before agents interact with them.
+        # Regenerate existing resources before agents interact with them.
         for resource in self.resources:
-            resource.regenerate(delta_time)
+            regenerated = resource.regenerate(delta_time)
+            self.resource_analytics.record_regeneration(regenerated)
 
         for agent in self.agents:
             if not agent.alive:
@@ -220,3 +234,7 @@ class Simulation:
                 agents=self.agents,
             )
             self.resources.extend(new_resources)
+
+            self.resource_analytics.record_spawn(
+                sum(resource.quantity for resource in new_resources)
+            )
