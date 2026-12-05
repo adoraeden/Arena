@@ -9,7 +9,7 @@ from arena.evolution.fitness import FitnessEvaluator
 from arena.evolution.generation import GenerationManager
 from arena.evolution.reproduction import ReproductionManager
 from arena.evolution.selection import SelectionManager
-from arena.resources.resource import Resource
+from arena.resources.resource import Resource, ResourceState
 from arena.resources.spawner import ResourceSpawner
 from arena.simulation.world import WorldBounds
 
@@ -56,6 +56,43 @@ class Simulation:
     def dead_agent_count(self) -> int:
         """Return the number of dead agents."""
         return sum(1 for agent in self.agents if not agent.alive)
+
+    @property
+    def total_resource_count(self) -> int:
+        """Return the total number of resource nodes."""
+        return len(self.resources)
+
+    @property
+    def full_resource_count(self) -> int:
+        """Return the number of fully replenished resources."""
+        return sum(resource.state == ResourceState.FULL for resource in self.resources)
+
+    @property
+    def available_resource_count(self) -> int:
+        """Return the number of partially available resources."""
+        return sum(
+            resource.state == ResourceState.AVAILABLE for resource in self.resources
+        )
+
+    @property
+    def depleted_resource_count(self) -> int:
+        """Return the number of depleted resources."""
+        return sum(
+            resource.state == ResourceState.DEPLETED for resource in self.resources
+        )
+
+    @property
+    def total_resource_quantity(self) -> float:
+        """Return the combined quantity of all resources."""
+        return sum(resource.quantity for resource in self.resources)
+
+    @property
+    def average_resource_quantity(self) -> float:
+        """Return the average quantity per resource node."""
+        if not self.resources:
+            return 0.0
+
+        return self.total_resource_quantity / self.total_resource_count
 
     def add_agent(self, agent: Agent) -> None:
         """Add an agent to the simulation."""

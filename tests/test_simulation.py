@@ -292,3 +292,47 @@ def test_agent_can_collect_resource_again_after_regeneration():
 
     assert agent.resources_collected == pytest.approx(8)
     assert resource.quantity == pytest.approx(0)
+
+
+def test_simulation_tracks_resource_population_statistics():
+    simulation = Simulation()
+
+    simulation.add_resource(Resource(Vector2D(100, 100), quantity=100))
+    simulation.add_resource(Resource(Vector2D(200, 200), quantity=40))
+    simulation.add_resource(Resource(Vector2D(300, 300), quantity=0))
+    simulation.add_resource(Resource(Vector2D(400, 400), quantity=70))
+
+    assert simulation.total_resource_count == 4
+    assert simulation.full_resource_count == 1
+    assert simulation.available_resource_count == 2
+    assert simulation.depleted_resource_count == 1
+    assert simulation.total_resource_quantity == pytest.approx(210)
+    assert simulation.average_resource_quantity == pytest.approx(52.5)
+
+
+def test_empty_simulation_has_zero_resource_statistics():
+    simulation = Simulation()
+
+    assert simulation.total_resource_count == 0
+    assert simulation.full_resource_count == 0
+    assert simulation.available_resource_count == 0
+    assert simulation.depleted_resource_count == 0
+    assert simulation.total_resource_quantity == 0
+    assert simulation.average_resource_quantity == 0
+
+
+def test_resource_statistics_update_after_harvesting():
+    simulation = Simulation()
+
+    resource = Resource(
+        Vector2D(100, 100),
+        quantity=100,
+        regeneration_rate=0,
+    )
+    simulation.add_resource(resource)
+
+    resource.harvest(100)
+
+    assert simulation.full_resource_count == 0
+    assert simulation.depleted_resource_count == 1
+    assert simulation.total_resource_quantity == 0
