@@ -47,3 +47,51 @@ def test_simulation_advancement_preserves_population() -> None:
 
     assert len(simulation.agents) == 1
     assert simulation.agents[0] is agent
+
+
+
+def test_generation_statistics_include_dead_agents() -> None:
+    simulation = Simulation()
+
+    living = create_agent()
+    dead = create_agent()
+
+    dead.consume_energy(100.0)
+
+    simulation.add_agent(living)
+    simulation.add_agent(dead)
+
+    snapshot = simulation.record_generation_statistics()
+
+    assert snapshot.generation_average_fitness == 15.0
+    assert snapshot.generation_best_fitness == 15.0
+
+
+def test_generation_fitness_differs_from_living_population_fitness() -> None:
+    simulation = Simulation()
+
+    living = create_agent()
+    dead = create_agent()
+
+    living.receive_resources(20.0)
+    dead.receive_resources(80.0)
+    dead.consume_energy(100.0)
+
+    simulation.add_agent(living)
+    simulation.add_agent(dead)
+
+    snapshot = simulation.record_generation_statistics()
+
+    assert snapshot.average_fitness == 35.0
+    assert snapshot.best_fitness == 35.0
+    assert snapshot.generation_average_fitness == 65.0
+    assert snapshot.generation_best_fitness == 95.0
+
+
+def test_empty_generation_has_zero_fitness() -> None:
+    simulation = Simulation()
+
+    snapshot = simulation.record_generation_statistics()
+
+    assert snapshot.generation_average_fitness == 0.0
+    assert snapshot.generation_best_fitness == 0.0
