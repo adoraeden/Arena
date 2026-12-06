@@ -1,9 +1,14 @@
+import random
+
 import pytest
 
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
 from arena.evolution.fitness import FitnessEvaluator
-from arena.evolution.selection import SelectionManager
+from arena.evolution.selection import (
+    SelectionManager,
+    TournamentSelectionManager,
+)
 from arena.simulation.engine import Simulation
 
 
@@ -196,3 +201,88 @@ def test_simulation_uses_custom_selection_ratio() -> None:
     assert len(selected) == 2
     assert first in selected
     assert second in selected
+
+
+def test_tournament_selection_uses_default_configuration() -> None:
+    manager = TournamentSelectionManager()
+
+    assert manager.selection_ratio == 0.5
+    assert manager.tournament_size == 3
+
+
+def test_tournament_selection_rejects_zero_ratio() -> None:
+    with pytest.raises(ValueError):
+        TournamentSelectionManager(selection_ratio=0.0)
+
+
+def test_tournament_selection_rejects_invalid_tournament_size() -> None:
+    with pytest.raises(ValueError):
+        TournamentSelectionManager(tournament_size=0)
+
+
+def test_tournament_selection_returns_unique_living_agents() -> None:
+    manager = TournamentSelectionManager(
+        selection_ratio=1.0,
+        tournament_size=2,
+        rng=random.Random(42),
+    )
+    evaluator = FitnessEvaluator()
+
+    agents = [
+        create_agent(resources=10),
+        create_agent(resources=20),
+        create_agent(resources=30),
+        create_agent(resources=40),
+    ]
+
+    selected = manager.select(agents, evaluator)
+
+    assert len(selected) == 4
+    assert len({id(agent) for agent in selected}) == 4
+
+
+def test_tournament_selection_excludes_dead_agents() -> None:
+    manager = TournamentSelectionManager(selection_ratio=1.0)
+    evaluator = FitnessEvaluator()
+
+    living = create_agent(resources=20)
+    dead = create_agent(resources=100, alive=False)
+
+    selected = manager.select([living, dead], evaluator)
+
+    assert selected == [living]
+
+
+def test_tournament_selection_returns_empty_for_empty_population() -> None:
+    manager = TournamentSelectionManager()
+
+    assert manager.select([], FitnessEvaluator()) == []
+
+
+def test_tournament_selection_is_reproducible_with_same_seed() -> None:
+    import random
+
+    evaluator = FitnessEvaluator()
+    agents = [
+        create_agent(resources=10),
+        create_agent(resources=20),
+        create_agent(resources=30),
+        create_agent(resources=40),
+        create_agent(resources=50),
+    ]
+
+    first_manager = TournamentSelectionManager(
+        selection_ratio=0.6,
+        tournament_size=2,
+        rng=random.Random(42),
+    )
+    second_manager = TournamentSelectionManager(
+        selection_ratio=0.6,
+        tournament_size=2,
+        rng=random.Random(42),
+    )
+
+    first = first_manager.select(agents, evaluator)
+    second = second_manager.select(agents, evaluator)
+
+    assert first == second
