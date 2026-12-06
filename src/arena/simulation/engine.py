@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass, field
 
 from arena.agents.action import ActionExecutor
@@ -28,6 +29,7 @@ class Simulation:
     world: WorldBounds = field(default_factory=WorldBounds)
     collection_rate: float = 10.0
     energy_consumption_rate: float = 1.0
+    energy_per_resource: float = 2.0
     reproduction_manager: ReproductionManager = field(
         default_factory=ReproductionManager
     )
@@ -48,7 +50,11 @@ class Simulation:
         if self.energy_consumption_rate < 0:
             raise ValueError("Energy consumption rate cannot be negative.")
 
+        if self.energy_per_resource < 0:
+            raise ValueError("Energy per resource cannot be negative.")
+
         self.generation_manager = GenerationManager(evaluator=self.fitness_evaluator)
+
         if self.resource_spawner is None:
             self.resource_spawner = ResourceSpawner(world=self.world)
 
@@ -137,16 +143,13 @@ class Simulation:
         if delta_time < 0:
             raise ValueError("Delta time cannot be negative.")
 
-        # First, calculate decisions using the current world state.
         decisions = [
             (agent, self.decide_agent(agent)) for agent in self.agents if agent.alive
         ]
 
-        # Then execute all decisions.
         for agent, decision in decisions:
             self.action_executor.execute(agent, decision)
 
-        # Finally, advance the simulation.
         self.update(delta_time)
 
     def reproduce_agent(self, parent: Agent) -> Agent | None:
@@ -176,10 +179,12 @@ class Simulation:
         """Explicitly advance to the next generation."""
         return self.generation_manager.advance_generation()
 
-    def _collect_resources(self, agent: Agent, delta_time: float) -> None:
-        """Collect resources that overlap the agent."""
+    def _collect_resources(self, agent: Agent, delta_time: float) -> float:
+        """Collect resources that overlap the agent and return the total harvested."""
         if delta_time == 0:
-            return
+            return 0.0
+
+        total_harvested = 0.0
 
         for resource in self.resources:
             if resource.quantity <= 0:
@@ -191,8 +196,12 @@ class Simulation:
             if distance <= collection_distance:
                 requested_amount = self.collection_rate * delta_time
                 harvested = resource.harvest(requested_amount)
+
                 self.resource_analytics.record_harvest(harvested)
                 agent.receive_resources(harvested)
+                total_harvested += harvested
+
+        return total_harvested
 
     def _consume_agent_energy(self, agent: Agent, delta_time: float) -> None:
         """Consume energy according to elapsed simulation time."""
@@ -228,8 +237,15 @@ class Simulation:
 
             agent.update(active_time)
             self.world.resolve(agent)
-            self._collect_resources(agent, active_time)
+
+            harvested = self._collect_resources(agent, active_time)
+
             self._consume_agent_energy(agent, active_time)
+
+            # Only living agents can convert harvested resources into energy.
+            if agent.alive:
+                energy_restored = harvested * self.energy_per_resource
+                agent.restore_energy(energy_restored)
 
         self.elapsed_time += delta_time
 

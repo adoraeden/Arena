@@ -214,3 +214,102 @@ def test_agent_only_collects_resources_while_alive():
     assert agent.survival_time == pytest.approx(0.5)
     assert agent.resources_collected == pytest.approx(5.0)
     assert resource.quantity == pytest.approx(95.0)
+
+
+
+def test_collecting_resources_restores_agent_energy():
+    simulation = Simulation(
+        collection_rate=10.0,
+        energy_consumption_rate=1.0,
+    )
+    agent = create_agent(energy=50.0)
+    resource = Resource(
+        position=Vector2D(100, 100),
+        quantity=100.0,
+        regeneration_rate=0.0,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(1.0)
+
+    assert agent.resources_collected == pytest.approx(10.0)
+    assert agent.energy == pytest.approx(69.0)
+
+
+def test_resource_energy_conversion_rate_is_configurable():
+    simulation = Simulation(
+        collection_rate=10.0,
+        energy_consumption_rate=1.0,
+        energy_per_resource=3.0,
+    )
+    agent = create_agent(energy=50.0)
+    resource = Resource(
+        position=Vector2D(100, 100),
+        quantity=100.0,
+        regeneration_rate=0.0,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(1.0)
+
+    assert agent.resources_collected == pytest.approx(10.0)
+    assert agent.energy == pytest.approx(79.0)
+
+
+def test_resource_collection_does_not_exceed_maximum_energy():
+    simulation = Simulation(
+        collection_rate=10.0,
+        energy_consumption_rate=1.0,
+        energy_per_resource=2.0,
+    )
+    agent = create_agent(energy=95.0)
+    resource = Resource(
+        position=Vector2D(100, 100),
+        quantity=100.0,
+        regeneration_rate=0.0,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(1.0)
+
+    assert agent.energy == pytest.approx(100.0)
+
+
+def test_agent_without_resource_collection_only_consumes_energy():
+    simulation = Simulation(
+        energy_consumption_rate=1.0,
+        energy_per_resource=2.0,
+    )
+    agent = create_agent(energy=50.0)
+
+    simulation.add_agent(agent)
+    simulation.update(1.0)
+
+    assert agent.energy == pytest.approx(49.0)
+
+
+def test_dead_agent_does_not_receive_energy_from_resources():
+    simulation = Simulation(
+        energy_consumption_rate=1.0,
+        energy_per_resource=2.0,
+    )
+    agent = create_agent(energy=0.0)
+    resource = Resource(
+        position=Vector2D(100, 100),
+        quantity=100.0,
+        regeneration_rate=0.0,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(1.0)
+
+    assert agent.energy == 0.0
+    assert agent.alive is False
