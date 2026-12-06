@@ -2,6 +2,7 @@ import pytest
 
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
+from arena.resources.resource import Resource
 from arena.simulation.engine import Simulation
 
 
@@ -143,3 +144,73 @@ def test_energy_consumption_does_not_change_collected_resources():
 
     assert agent.energy == pytest.approx(90.0)
     assert agent.resources_collected == 25
+
+
+def test_survival_time_stops_when_energy_runs_out_mid_step():
+    simulation = Simulation(energy_consumption_rate=2.0)
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(2, 0),
+        energy=1.0,
+    )
+    simulation.add_agent(agent)
+
+    simulation.update(1.0)
+
+    assert agent.energy == pytest.approx(0.0)
+    assert not agent.alive
+    assert agent.survival_time == pytest.approx(0.5)
+    assert agent.position.x == pytest.approx(101.0)
+
+
+def test_agent_dies_at_end_of_step_when_energy_is_exactly_depleted():
+    simulation = Simulation(energy_consumption_rate=2.0)
+    agent = create_agent(energy=2.0)
+    simulation.add_agent(agent)
+
+    simulation.update(1.0)
+
+    assert agent.energy == pytest.approx(0.0)
+    assert not agent.alive
+    assert agent.survival_time == pytest.approx(1.0)
+
+
+def test_zero_energy_consumption_rate_allows_full_survival_time():
+    simulation = Simulation(energy_consumption_rate=0.0)
+    agent = create_agent()
+    simulation.add_agent(agent)
+
+    simulation.update(2.0)
+
+    assert agent.alive
+    assert agent.energy == pytest.approx(100.0)
+    assert agent.survival_time == pytest.approx(2.0)
+
+
+def test_agent_only_collects_resources_while_alive():
+    simulation = Simulation(
+        energy_consumption_rate=2.0,
+        collection_rate=10.0,
+    )
+
+    agent = Agent(
+        position=Vector2D(100, 100),
+        velocity=Vector2D(0, 0),
+        energy=1.0,
+    )
+
+    resource = Resource(
+        position=Vector2D(100, 100),
+        quantity=100,
+        radius=5,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(1.0)
+
+    assert not agent.alive
+    assert agent.survival_time == pytest.approx(0.5)
+    assert agent.resources_collected == pytest.approx(5.0)
+    assert resource.quantity == pytest.approx(95.0)

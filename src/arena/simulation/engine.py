@@ -220,10 +220,16 @@ class Simulation:
             if not agent.alive:
                 continue
 
-            agent.update(delta_time)
+            if self.energy_consumption_rate == 0:
+                active_time = delta_time
+            else:
+                time_until_death = agent.energy / self.energy_consumption_rate
+                active_time = min(delta_time, time_until_death)
+
+            agent.update(active_time)
             self.world.resolve(agent)
-            self._collect_resources(agent, delta_time)
-            self._consume_agent_energy(agent, delta_time)
+            self._collect_resources(agent, active_time)
+            self._consume_agent_energy(agent, active_time)
 
         self.elapsed_time += delta_time
 
