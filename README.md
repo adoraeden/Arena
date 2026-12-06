@@ -1,102 +1,157 @@
+```text
+   █████╗ ██████╗ ███████╗███╗   ██╗ █████╗
+  ██╔══██╗██╔══██╗██╔════╝████╗  ██║██╔══██╗
+  ███████║██████╔╝█████╗  ██╔██╗ ██║███████║
+  ██╔══██║██╔══██╗██╔══╝  ██║╚██╗██║██╔══██║
+  ██║  ██║██║  ██║███████╗██║ ╚████║██║  ██║
+  ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝
+```
+
 # ARENA
+
 ### Adaptive Intelligence Research Laboratory
 
 **An experimental platform for artificial life, autonomous agents, and evolving intelligence.**
 
-ARENA is a simulation and research project exploring how intelligent behaviour emerges through interaction, adaptation, learning, and evolution in artificial environments.
+`Python 3.12` · `NumPy` · `Pygame-CE` · `Pytest` · `Ruff` · `Git`
+**336 tests passing** · **Phase 4 complete (M43)** · **Next: M44** · **CPU-only** · **no paid APIs**
 
-The goal is to build a world populated by autonomous agents that explore, gather resources, survive, reproduce, learn, and interact with one another.
+> Build artificial worlds. Introduce intelligent agents. Give them problems to solve. Then observe what happens.
+> **Where artificial intelligence meets artificial life. Build. Experiment. Observe. Evolve.**
 
-## Research Domains
+ARENA is a **research platform, not just a simulation.** Build a 2D world, drop in autonomous agents, give them energy/resources/obstacles, and study how they **survive, adapt, learn, evolve, compete, cooperate, and decide** — **measure it, don't just watch it.** Building **two things at once:** a modular AI research platform, and real understanding of programming, math, algorithms, and ML.
 
-- **Artificial Life** — Survival, resource dynamics, population growth, and artificial ecosystems.
-- **Adaptive Intelligence** — Autonomous decision-making and behavioural adaptation.
-- **Evolutionary Computation** — Genetic algorithms, mutation, selection, and fitness optimization.
-- **Neural Intelligence** — Neural networks and intelligent agent architectures.
-- **Reinforcement Learning** — Learning through environmental interaction and rewards.
-- **Multi-Agent Systems** — Cooperation, competition, and distributed decision-making.
-- **Swarm Intelligence** — Collective behaviour and decentralized coordination.
+---
 
-## Core Architecture
+## Architecture
 
-- **Simulation Engine** — World state, update cycles, and time-step management.
-- **Agent Architecture** — Agent state, movement, perception, and behaviour.
-- **Environment** — World boundaries, resources, harvesting, and regeneration.
-- **Intelligence Systems** — Policies, learning algorithms, and decision-making.
-- **Evolutionary Systems** — Fitness, selection, inheritance, and mutation.
-- **Visualization** — Real-time simulation rendering and behavioural observation.
-- **Analytics** — Population statistics, resource metrics, and experiment evaluation.
+```mermaid
+flowchart LR
+  W[Simulated Environment<br/>world · resources · obstacles · conditions] --> P[Agent Perception<br/>11 normalized obs]
+  P --> I[Intelligence<br/>rule-based → neural → RL → memory → evolutionary + multi-agent]
+  I --> A[Actions + Simulation<br/>move · collect · interact · survive]
+  A --> W
+  A --> AN[Analytics + Experiments<br/>fitness · performance · diversity · curves · comparisons]
+  AN --> I
+```
 
-## Technology Stack
+**Evolution loop** *(selection/crossover/mutation/checkpoints = Phase 7, planned; base scaffolding `[built]`)*
 
-| Category | Technologies |
-|---|---|
-| Core | Python, NumPy, Pygame-CE |
-| Machine Learning | PyTorch |
-| Scientific Analysis | Matplotlib, Pandas |
-| Testing | Pytest |
-| Code Quality | Ruff |
-| Version Control | Git, GitHub |
+```mermaid
+flowchart TD
+  G[Initial population<br/>random policy / genome] --> R[Run episode]
+  R --> F[Compute fitness]
+  F --> S[Selection]
+  S --> C[Crossover + seeded mutation]
+  C --> N[Next generation + diversity]
+  N --> R
+  N --> CP[Checkpoint + per-generation metrics]
+```
 
-## Development Roadmap
+## Under the hood
+
+- **Perception.** Every agent sees exactly **11 normalized features** — own `energy_ratio`, nearest-resource distance + (x,y), nearest-agent distance + (x,y), four boundary distances — in a fixed order via `AgentPerception.to_vector()`.
+- **Brain.** `AgentPolicy.decide(perception) -> AgentDecision`, interchangeable. Today `RuleBasedPolicy`; next a **pure-NumPy MLP** (11→32→16→action) built from scratch; weights + biases form a **genome**. *(planned)*
+- **Action.** `ActionExecutor` → velocity; discrete `SEEK_RESOURCE / AVOID_AGENT / AVOID_BOUNDARY / IDLE`.
+- **Survival.** Energy burns over time; collecting restores it; death at 0.
+- **Evolution.** Fitness → selection → reproduction → **crossover + seeded mutation** → next generation; **population diversity**; **checkpoints**. *(scaffolding `[built]`; mutation/inheritance planned)*
+- **Reproducibility.** Seeded RNG, **fixed timestep** (`fixed_delta_time` + accumulator), modular `Simulation` / `SimulationLoop`, no globals, 336 tests, Ruff.
+
+```python
+sim.execute_agent_action(agent)   # observe -> policy.decide -> apply action
+```
+
+## Research domains
+
+Artificial Life · Adaptive Intelligence · Evolutionary Computation · Neural Intelligence · Reinforcement Learning · Multi-Agent Systems · Swarm Intelligence · Algorithm Comparison. **[base + scaffolding built; NN/RL/swarm/combined-EVOLVE planned]**
+
+## Tech stack
+
+**Core:** Python · NumPy · Pygame-CE · **ML:** PyTorch *(planned)* · **Analysis:** Pandas · Matplotlib *(planned)* · **Testing/QA:** Pytest · Ruff · **Dev:** Git · GitHub. CPU-only; no paid APIs.
+
+---
+
+## Quick start
+
+```bash
+git clone https://github.com/<you>/ARENA.git && cd ARENA
+python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -e ".[dev]"            # or: pip install -r requirements.txt
+```
+
+```bash
+python -m arena                    # launch the simulation
+pytest                             # full suite (336 passing)
+ruff check .                       # lint
+```
+
+**Use it as a library**
+```python
+from arena.agents.agent import Agent
+from arena.core.vector import Vector2D
+from arena.simulation.engine import Simulation
+from arena.simulation.loop import SimulationLoop
+from arena.simulation.world import WorldBounds
+
+sim = Simulation(world=WorldBounds(width=800, height=600))
+sim.add_agent(Agent(position=Vector2D(400, 300), velocity=Vector2D(10, 5)))
+
+loop = SimulationLoop(simulation=sim, fixed_delta_time=1/60, autonomous=True)
+loop.advance(elapsed_time=0.5)                 # ~30 fixed timesteps
+
+print("alive:", sim.surviving_agent_count, "resources:", sim.total_resource_count)
+```
+
+## Project structure
+
+```
+src/arena/
+├── core/          # Vector2D + shared primitives
+├── simulation/    # Simulation · SimulationLoop · SimulationRunner · WorldBounds
+├── agents/        # Agent · Perception(11→vector) · AgentPolicy · RuleBasedPolicy · ActionExecutor
+├── resources/     # nodes · spawning · collection · regeneration · depletion
+├── intelligence/  # [empty → NumPy MLP + MLPPolicy + genome]  ← tech core
+├── evolution/     # Fitness · Selection · Reproduction · Generation   [+ mutation/crossover planned]
+├── analytics/     # population + resource stats
+├── experiments/   # [empty → E1–E6 + algorithm benchmarking planned]
+└── visualization/ # Pygame-CE window + renderer
+tests/  docs/  configs/  checkpoints/  results/  scripts/
+```
+
+---
+
+## Current status
+
+- **Phase 4 complete** (M43 — environmental resource analytics); baseline preserved.
+- **Next: Phase 5 — Artificial-Life Lifecycle, milestone M44.**
+- 336 tests · Ruff clean · reproducible seeds · milestone-based commits.
+
+## Roadmap (condensed; per updated roadmap)
 
 | Phase | Focus | Status |
 |---|---|---|
-| 0–1 | Project Foundations & Simulation Engine | Complete |
-| 2 | Autonomous Agent Foundations | Complete |
-| 3 | Visualization Foundations | Complete |
-| 4 | Artificial-Life Environment | Complete |
-| 5 | Agent Lifecycle & Survival | Next |
-| 6 | Living World Integration | Planned |
-| 7 | Evolutionary Intelligence | Planned |
-| 8 | Neural Networks & Reinforcement Learning | Planned |
+| 1 | Simulation Engine | ✅ |
+| 2 | Agents & Decision-Making | ✅ |
+| 3 | Resource Systems | ✅ |
+| 4 | Analytics Foundation | ✅ (M43) |
+| **5** | **Artificial-Life Lifecycle (M44–M50)** | **Next** |
+| 6 | Evolutionary Foundations | Planned |
+| 7 | **Neuroevolution** | Planned |
+| **8** | **Neural Networks & Learning — 8A NumPy→PyTorch · 8B RL/DQN · 8C RNN/LSTM/GRU · 8D Attention/Transformer · 8E World Models** | **Major technical core · Planned** |
 | 9 | Multi-Agent Intelligence | Planned |
 | 10 | Swarm Intelligence | Planned |
 | 11 | Advanced Artificial-Life Environments | Planned |
 | 12 | Research & Experimentation Platform | Planned |
 
-## Technical Highlights
+**Phase 5 (M44–M50):** M44 energy-limited survival → M45 energy accounting → M46 aging/lifespan → M47 death → M48 population updates → M49 basic reproduction → M50 integration + edge-case tests.
 
-**Implemented foundations**
-- Continuous simulation loop with controlled time-step updates.
-- Vector-based agent movement and world-boundary handling.
-- Autonomous agent perception, policies, and action execution.
-- Resource spawning, harvesting, regeneration, and depletion.
-- Resource population statistics and environmental analytics.
-- Pygame-based visualization of agents, energy, and resources.
+**The roadmap is what ARENA can become, not a checklist to rush.** Honest status: **NN / RL / neuroevolution / swarm / combined artificial-life are planned, not yet built** — `intelligence/` + `experiments/` are empty; current policy is rule-based. Phase 8 (proper backprop + RL + RNN + Transformer + world models) gets real time. *Planning baseline, not deadlines.*
 
-**Engineering practices**
-- Modular, testable simulation architecture.
-- Deterministic resource placement through seeded randomness.
-- Unit and integration testing with Pytest.
-- Static analysis and formatting with Ruff.
-- Incremental development through milestone-based Git commits.
+## How each milestone works
 
-  ## Competitive Intelligence & Problem Solving
+Understand → plan → small tested change → observe → record → **meaningful commit.** Done = works + tests pass + you understand it. No artificial contribution farming.
 
-ARENA will introduce controlled challenges and competitive experiments to evaluate how different agents solve problems and adapt to constraints.
+---
 
-Research directions:
-- **Problem-Solving Environments** — Navigation, resource allocation, survival challenges, and optimization tasks.
-- **Agent Competitions** — Agents competing for limited resources and environmental advantages.
-- **Strategy Evaluation** — Comparing decision policies through measurable performance.
-- **Intelligence Benchmarking** — Evaluating agents on task completion, efficiency, adaptability, and survival.
-- **Competitive Co-evolution** — Studying how competing agents influence one another's strategies over successive generations.
-- **Dynamic Challenges** — Testing agents against changing rules, environments, and resource availability.
-
-The objective is to move beyond simply observing agent behaviour and begin measuring their ability to solve increasingly complex problems.
-
-
-## Current Status
-
-<badge color="success">Phase 4 Complete</badge>
-
-**Latest milestone:** M43 — Environmental Resource Analytics
-
-**Test suite:** 336 passing tests.
-
-## Vision
-
-A continuously evolving artificial world where different forms of intelligence can be built, tested, and studied.
-
-**Build. Experiment. Observe. Evolve.**
+**Vision:** a continuously evolving artificial world where different forms of intelligence can be built, tested, and studied. **License:** MIT.
