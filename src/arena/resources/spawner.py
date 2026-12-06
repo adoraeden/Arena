@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 
 from arena.agents.agent import Agent
-from arena.core.vector import Vector2D
 from arena.resources.placement import ResourcePlacer
 from arena.resources.resource import Resource
 from arena.simulation.world import WorldBounds

@@ -1,6 +1,5 @@
 from arena.__main__ import create_application, main
 from arena.application import Application
-from arena.core.vector import Vector2D
 from arena.simulation.runner import SimulationRunner
 
 

@@ -1,4 +1,3 @@
-
 from arena.agents.agent import Agent
 from arena.agents.decision import (
     AgentDecision,
