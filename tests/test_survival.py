@@ -1,3 +1,4 @@
+
 import pytest
 
 from arena.agents.agent import Agent
@@ -6,11 +7,12 @@ from arena.resources.resource import Resource
 from arena.simulation.engine import Simulation
 
 
-def create_agent(energy=100.0, velocity=None):
+def create_agent(energy=100.0, velocity=None, max_lifespan=1000.0):
     return Agent(
         position=Vector2D(100, 100),
         velocity=velocity or Vector2D(0, 0),
         energy=energy,
+        max_lifespan=max_lifespan,
     )
 
 
@@ -52,6 +54,32 @@ def test_agent_dies_when_consumption_exceeds_available_energy():
 
     assert consumed == 5
     assert agent.energy == 0
+    assert agent.alive is False
+
+
+def test_agent_can_be_killed_using_die_method():
+    agent = create_agent()
+
+    agent.die()
+
+    assert agent.alive is False
+
+
+def test_agent_die_method_is_safe_to_call_repeatedly():
+    agent = create_agent()
+
+    agent.die()
+    agent.die()
+
+    assert agent.alive is False
+
+
+def test_agent_dies_when_maximum_lifespan_is_reached():
+    agent = create_agent(max_lifespan=2.0)
+
+    agent.update(2.0)
+
+    assert agent.age == pytest.approx(2.0)
     assert agent.alive is False
 
 
@@ -174,6 +202,28 @@ def test_simulation_does_not_collect_resources_for_dead_agents():
     assert resource.quantity == 100
 
 
+def test_simulation_does_not_allow_lifespan_expired_agent_to_harvest():
+    simulation = Simulation(
+        energy_consumption_rate=0,
+    )
+
+    agent = create_agent(max_lifespan=1.0)
+    resource = Resource(
+        position=Vector2D(100, 100),
+        quantity=100,
+    )
+
+    simulation.add_agent(agent)
+    simulation.add_resource(resource)
+
+    simulation.update(2.0)
+
+    assert agent.alive is False
+    assert agent.age == pytest.approx(1.0)
+    assert agent.resources_collected == 0
+    assert resource.quantity == 100
+
+
 def test_dead_agent_does_not_consume_energy_during_simulation():
     simulation = Simulation()
     agent = create_agent(energy=0)
@@ -199,6 +249,26 @@ def test_living_agent_can_still_move_and_consume_energy():
     assert agent.position == Vector2D(120, 110)
     assert agent.energy == pytest.approx(98)
     assert agent.alive is True
+
+
+def test_living_agent_continues_after_another_agent_dies():
+    simulation = Simulation(energy_consumption_rate=0)
+
+    dying_agent = create_agent(max_lifespan=1.0)
+    living_agent = create_agent(
+        velocity=Vector2D(10, 5),
+    )
+
+    simulation.add_agent(dying_agent)
+    simulation.add_agent(living_agent)
+
+    simulation.update(2.0)
+
+    assert dying_agent.alive is False
+    assert living_agent.alive is True
+    assert living_agent.position == Vector2D(120, 110)
+    assert simulation.surviving_agent_count == 1
+    assert simulation.dead_agent_count == 1
 
 
 def test_dead_agent_remains_dead_after_future_updates():

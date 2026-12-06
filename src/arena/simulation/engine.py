@@ -230,13 +230,26 @@ class Simulation:
                 continue
 
             if self.energy_consumption_rate == 0:
-                active_time = delta_time
+                time_until_energy_death = delta_time
             else:
-                time_until_death = agent.energy / self.energy_consumption_rate
-                active_time = min(delta_time, time_until_death)
+                time_until_energy_death = (
+                    agent.energy / self.energy_consumption_rate
+                )
+
+            remaining_lifespan = agent.max_lifespan - agent.age
+
+            active_time = min(
+                delta_time,
+                time_until_energy_death,
+                remaining_lifespan,
+            )
 
             agent.update(active_time)
             self.world.resolve(agent)
+
+            # A lifespan-ending update must not allow further interactions.
+            if not agent.alive:
+                continue
 
             harvested = self._collect_resources(agent, active_time)
 
@@ -247,8 +260,10 @@ class Simulation:
                 energy_restored = harvested * self.energy_per_resource
                 agent.restore_energy(energy_restored)
 
+        # Advance global simulation time once per update, not once per agent.
         self.elapsed_time += delta_time
 
+        # Resource spawning also advances once per simulation update.
         if self.resource_spawner is not None:
             new_resources = self.resource_spawner.update(
                 delta_time=delta_time,

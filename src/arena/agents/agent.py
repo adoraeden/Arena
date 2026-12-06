@@ -15,6 +15,8 @@ class Agent:
     max_energy: float = 100.0
     alive: bool = True
     survival_time: float = 0.0
+    age: float = 0.0
+    max_lifespan: float = 1000.0
 
     def __post_init__(self) -> None:
         """Validate the agent's physical and energy properties."""
@@ -37,7 +39,20 @@ class Agent:
             raise ValueError("Survival time cannot be negative.")
 
         if self.energy == 0:
-            self.alive = False
+          self.die()
+
+        if self.age < 0:
+            raise ValueError("Agent age cannot be negative.")
+
+        if self.max_lifespan <= 0:
+            raise ValueError("Maximum lifespan must be greater than zero.")
+
+        if self.age >= self.max_lifespan:
+         self.die()
+
+    def die(self) -> None:
+        """Mark the agent as dead."""
+        self.alive = False
 
     def update(self, delta_time: float) -> None:
         """Update the position and survival time of a living agent."""
@@ -47,9 +62,17 @@ class Agent:
         if not self.alive:
             return
 
-        displacement = self.velocity * delta_time
+        remaining_lifespan = self.max_lifespan - self.age
+        active_time = min(delta_time, remaining_lifespan)
+
+        displacement = self.velocity * active_time
         self.position = self.position + displacement
-        self.survival_time += delta_time
+
+        self.age += active_time
+        self.survival_time += active_time
+
+        if self.age >= self.max_lifespan:
+         self.die()
 
     def receive_resources(self, amount: float) -> None:
         """Add collected resources to a living agent."""
@@ -73,7 +96,7 @@ class Agent:
         self.energy -= consumed
 
         if self.energy == 0:
-            self.alive = False
+            self.die()
 
         return consumed
 
