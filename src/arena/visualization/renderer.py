@@ -1,3 +1,4 @@
+
 import pygame
 
 from arena.simulation.engine import Simulation
@@ -75,8 +76,13 @@ class SimulationRenderer:
                 resource.radius,
             )
 
-        # Draw agents
-        for agent in simulation.agents:
+        # Draw living agents and archived dead agents
+        agents_to_render = [
+            *simulation.agents,
+            *simulation.dead_agents,
+        ]
+
+        for agent in agents_to_render:
             position = (
                 round(agent.position.x),
                 round(agent.position.y),

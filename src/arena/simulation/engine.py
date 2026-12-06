@@ -41,6 +41,7 @@ class Simulation:
     action_executor: ActionExecutor = field(default_factory=ActionExecutor)
     resource_spawner: ResourceSpawner | None = None
     resource_analytics: ResourceAnalytics = field(default_factory=ResourceAnalytics)
+    dead_agents: list[Agent] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         """Validate configuration and initialize generation management."""
@@ -58,15 +59,19 @@ class Simulation:
         if self.resource_spawner is None:
             self.resource_spawner = ResourceSpawner(world=self.world)
 
+        self._archive_dead_agents()
+
     @property
     def surviving_agent_count(self) -> int:
-        """Return the number of living agents."""
+        """Return the number of living agents in the active population."""
         return sum(1 for agent in self.agents if agent.alive)
 
     @property
     def dead_agent_count(self) -> int:
-        """Return the number of dead agents."""
-        return sum(1 for agent in self.agents if not agent.alive)
+        """Return the number of agents in the death history."""
+        return len(self.dead_agents) + sum(
+            1 for agent in self.agents if not agent.alive
+        )
 
     @property
     def total_resource_count(self) -> int:
@@ -106,8 +111,11 @@ class Simulation:
         return self.total_resource_quantity / self.total_resource_count
 
     def add_agent(self, agent: Agent) -> None:
-        """Add an agent to the simulation."""
-        self.agents.append(agent)
+        """Add a living agent or register an already-dead agent."""
+        if agent.alive:
+            self.agents.append(agent)
+        else:
+            self.dead_agents.append(agent)
 
     def add_resource(self, resource: Resource) -> None:
         """Add a resource to the simulation."""
@@ -144,7 +152,9 @@ class Simulation:
             raise ValueError("Delta time cannot be negative.")
 
         decisions = [
-            (agent, self.decide_agent(agent)) for agent in self.agents if agent.alive
+            (agent, self.decide_agent(agent))
+            for agent in self.agents
+            if agent.alive
         ]
 
         for agent, decision in decisions:
@@ -172,8 +182,9 @@ class Simulation:
         )
 
     def record_generation_statistics(self):
-        """Record and return a snapshot of the current population."""
-        return self.generation_manager.record_statistics(self.agents)
+        """Record a snapshot of the complete current and dead population."""
+        population = [*self.agents, *self.dead_agents]
+        return self.generation_manager.record_statistics(population)
 
     def advance_generation(self) -> int:
         """Explicitly advance to the next generation."""
@@ -207,6 +218,16 @@ class Simulation:
         """Consume energy according to elapsed simulation time."""
         amount = self.energy_consumption_rate * delta_time
         agent.consume_energy(amount)
+
+    def _archive_dead_agents(self) -> None:
+        """Move dead agents out of the active population and into its history."""
+        newly_dead = [agent for agent in self.agents if not agent.alive]
+
+        if not newly_dead:
+            return
+
+        self.dead_agents.extend(newly_dead)
+        self.agents[:] = [agent for agent in self.agents if agent.alive]
 
     def record_resource_analytics(self) -> ResourceAnalyticsSnapshot:
         """Record a snapshot of the current resource environment."""
@@ -259,6 +280,9 @@ class Simulation:
             if agent.alive:
                 energy_restored = harvested * self.energy_per_resource
                 agent.restore_energy(energy_restored)
+
+        # Remove dead agents from active simulation updates.
+        self._archive_dead_agents()
 
         # Advance global simulation time once per update, not once per agent.
         self.elapsed_time += delta_time

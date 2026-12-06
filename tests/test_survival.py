@@ -283,3 +283,72 @@ def test_dead_agent_remains_dead_after_future_updates():
     assert agent.alive is False
     assert agent.energy == 0
     assert simulation.dead_agent_count == 1
+
+
+def test_dead_agent_is_removed_from_active_population():
+    simulation = Simulation()
+    agent = create_agent(energy=1)
+
+    simulation.add_agent(agent)
+    simulation.update(2.0)
+
+    assert agent not in simulation.agents
+    assert agent in simulation.dead_agents
+
+
+def test_dead_agent_added_directly_goes_to_death_history():
+    simulation = Simulation()
+    agent = create_agent(energy=0)
+
+    simulation.add_agent(agent)
+
+    assert agent not in simulation.agents
+    assert agent in simulation.dead_agents
+    assert simulation.dead_agent_count == 1
+
+
+def test_generation_statistics_include_archived_dead_agents():
+    simulation = Simulation(energy_consumption_rate=0)
+    living_agent = create_agent()
+    dying_agent = create_agent(max_lifespan=1.0)
+
+    simulation.add_agent(living_agent)
+    simulation.add_agent(dying_agent)
+    simulation.update(1.0)
+
+    snapshot = simulation.record_generation_statistics()
+
+    assert snapshot.total_agents == 2
+    assert snapshot.living_agents == 1
+    assert snapshot.dead_agents == 1
+
+
+def test_reproduction_candidates_exclude_archived_dead_agents():
+    simulation = Simulation()
+    living_agent = create_agent()
+    dead_agent = create_agent(energy=0)
+
+    simulation.add_agent(living_agent)
+    simulation.add_agent(dead_agent)
+
+    candidates = simulation.select_reproduction_candidates()
+
+    assert living_agent in candidates
+    assert dead_agent not in candidates
+
+
+def test_dead_agent_history_is_preserved_after_future_updates():
+    simulation = Simulation()
+    agent = create_agent(energy=1)
+
+    simulation.add_agent(agent)
+    simulation.update(2.0)
+
+    archived_agents = list(simulation.dead_agents)
+
+    simulation.update(5.0)
+    simulation.update(5.0)
+
+    assert simulation.dead_agents == archived_agents
+    assert simulation.dead_agents == [agent]
+    assert simulation.dead_agent_count == 1
