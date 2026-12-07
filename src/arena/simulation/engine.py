@@ -1,6 +1,6 @@
 
 from dataclasses import dataclass, field
-
+from arena.evolution.selection import SelectionManager
 from arena.agents.action import ActionExecutor
 from arena.agents.agent import Agent
 from arena.agents.decision import AgentDecision, RuleBasedPolicy
@@ -13,7 +13,7 @@ from arena.analytics.resources import (
 from arena.evolution.fitness import FitnessEvaluator
 from arena.evolution.generation import GenerationManager
 from arena.evolution.reproduction import ReproductionManager
-from arena.evolution.selection import SelectionManager
+
 from arena.resources.resource import Resource, ResourceState
 from arena.resources.spawner import ResourceSpawner
 from arena.simulation.world import WorldBounds
@@ -180,6 +180,18 @@ class Simulation:
             self.agents,
             self.fitness_evaluator,
         )
+    def reproduce_selected_candidates(self) -> list[Agent]:
+        """Attempt reproduction for each selected candidate."""
+        selected_candidates = self.select_reproduction_candidates()
+        offspring_created = []
+
+        for parent in selected_candidates:
+            offspring = self.reproduce_agent(parent)
+
+            if offspring is not None:
+                offspring_created.append(offspring)
+
+        return offspring_created
 
     def record_generation_statistics(self):
         """Record a snapshot of the complete current and dead population."""

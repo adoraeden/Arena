@@ -160,3 +160,48 @@ def test_reproduction_can_be_configured() -> None:
     assert offspring is not None
     assert parent.energy == 70.0
     assert offspring.energy == 20.0
+
+
+def test_simulation_reproduces_selected_candidates() -> None:
+    simulation = Simulation()
+    parents = [create_agent() for _ in range(4)]
+
+    for parent in parents:
+        simulation.add_agent(parent)
+
+    offspring = simulation.reproduce_selected_candidates()
+
+    assert len(offspring) == 2
+    assert len(simulation.agents) == 6
+    assert all(parent.energy == 70.0 for parent in parents[:2])
+    assert all(parent.energy == 100.0 for parent in parents[2:])
+
+
+def test_simulation_skips_selected_candidates_without_enough_energy() -> None:
+    from arena.evolution.selection import SelectionManager
+
+    simulation = Simulation(
+        selection_manager=SelectionManager(selection_ratio=1.0)
+    )
+    low_energy_parent = create_agent(energy=50.0)
+    eligible_parent = create_agent(energy=100.0)
+
+    simulation.add_agent(low_energy_parent)
+    simulation.add_agent(eligible_parent)
+
+    offspring = simulation.reproduce_selected_candidates()
+
+    assert len(offspring) == 1
+    assert offspring[0] in simulation.agents
+    assert low_energy_parent.energy == 50.0
+    assert eligible_parent.energy == 70.0
+    assert len(simulation.agents) == 3
+
+
+def test_simulation_returns_empty_list_when_no_candidates_exist() -> None:
+    simulation = Simulation()
+
+    offspring = simulation.reproduce_selected_candidates()
+
+    assert offspring == []
+    assert simulation.agents == []
