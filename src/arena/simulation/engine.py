@@ -14,7 +14,10 @@ from arena.analytics.resources import (
 from arena.evolution.fitness import FitnessEvaluator
 from arena.evolution.generation import GenerationManager
 from arena.evolution.reproduction import ReproductionManager
-from arena.evolution.selection import SelectionManager
+from arena.evolution.selection import (
+    SelectionManager,
+    TournamentSelectionManager,
+)
 from arena.resources.resource import Resource, ResourceState
 from arena.resources.spawner import ResourceSpawner
 from arena.simulation.world import WorldBounds
@@ -36,7 +39,9 @@ class Simulation:
         default_factory=ReproductionManager
     )
     fitness_evaluator: FitnessEvaluator = field(default_factory=FitnessEvaluator)
-    selection_manager: SelectionManager = field(default_factory=SelectionManager)
+    selection_manager: SelectionManager | TournamentSelectionManager = field(
+       default_factory=SelectionManager
+)
     generation_manager: GenerationManager = field(init=False)
     perception_system: PerceptionSystem = field(default_factory=PerceptionSystem)
     decision_system: AgentPolicy = field(default_factory=RuleBasedPolicy)
