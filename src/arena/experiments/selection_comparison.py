@@ -11,6 +11,7 @@ from arena.evolution.selection import (
     TournamentSelectionManager,
 )
 from arena.simulation.engine import Simulation
+from arena.simulation.loop import SimulationLoop
 
 
 @dataclass(frozen=True)
@@ -46,16 +47,25 @@ def compare_selection_strategies(
     selection_ratio: float = 0.5,
     tournament_size: int = 3,
     seed: int = 42,
+    episode_duration: float = 10.0,
+    fixed_delta_time: float = 1.0 / 60.0,
 ) -> SelectionComparisonResult:
-    """Compare ranked and tournament selection over multiple generations."""
+    """Compare selection strategies through autonomous simulation episodes."""
     if generations < 1:
         raise ValueError("Generations must be at least one.")
+
+    if episode_duration <= 0:
+        raise ValueError("Episode duration must be greater than zero.")
+
+    if fixed_delta_time <= 0:
+        raise ValueError("Fixed delta time must be greater than zero.")
 
     evaluator = FitnessEvaluator()
     reproduction_manager = ReproductionManager()
 
     ranked_simulation = Simulation(
         agents=_copy_population(initial_agents),
+        seed=seed,
         fitness_evaluator=evaluator,
         reproduction_manager=reproduction_manager,
         selection_manager=SelectionManager(
@@ -65,6 +75,7 @@ def compare_selection_strategies(
 
     tournament_simulation = Simulation(
         agents=_copy_population(initial_agents),
+        seed=seed,
         fitness_evaluator=evaluator,
         reproduction_manager=reproduction_manager,
         selection_manager=TournamentSelectionManager(
@@ -74,10 +85,25 @@ def compare_selection_strategies(
         ),
     )
 
+    ranked_loop = SimulationLoop(
+        simulation=ranked_simulation,
+        fixed_delta_time=fixed_delta_time,
+        autonomous=True,
+    )
+
+    tournament_loop = SimulationLoop(
+        simulation=tournament_simulation,
+        fixed_delta_time=fixed_delta_time,
+        autonomous=True,
+    )
+
     ranked_history = []
     tournament_history = []
 
     for _ in range(generations):
+        ranked_loop.advance(episode_duration)
+        tournament_loop.advance(episode_duration)
+
         ranked_snapshot, _ = ranked_simulation.run_generation_cycle()
         tournament_snapshot, _ = tournament_simulation.run_generation_cycle()
 

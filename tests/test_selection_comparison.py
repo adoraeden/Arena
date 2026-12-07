@@ -165,3 +165,42 @@ def test_comparison_rejects_invalid_generation_count(generations):
             initial_agents=create_agents(),
             generations=generations,
         )
+
+def test_comparison_runs_actual_simulation_episodes():
+    result = compare_selection_strategies(
+        initial_agents=create_agents(),
+        generations=2,
+        episode_duration=1.0,
+        seed=42,
+    )
+
+    first_generation = result.ranked_history[0]
+
+    # Every starting agent survives the one-second episode.
+    assert first_generation.living_agents == 4
+    assert first_generation.dead_agents == 0
+
+    # Each agent gains one second of survival time.
+    # Initial average fitness is 28.75; each agent gains one second.
+    assert first_generation.average_fitness == pytest.approx(29.75)
+
+
+def test_both_strategies_run_identical_episode_durations():
+    result = compare_selection_strategies(
+        initial_agents=create_agents(),
+        generations=2,
+        episode_duration=1.0,
+        seed=42,
+    )
+
+    assert result.ranked_history[0] == result.tournament_history[0]
+
+
+@pytest.mark.parametrize("episode_duration", [0, -1])
+def test_comparison_rejects_invalid_episode_duration(episode_duration):
+    with pytest.raises(ValueError):
+        compare_selection_strategies(
+            initial_agents=create_agents(),
+            generations=2,
+            episode_duration=episode_duration,
+        )
