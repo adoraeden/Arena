@@ -1,6 +1,8 @@
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
+from arena.resources.spawner import ResourceSpawner
 from arena.simulation.engine import Simulation
+from arena.simulation.world import WorldBounds
 
 
 def create_agent() -> Agent:
@@ -140,3 +142,44 @@ def test_next_generation_cycle_includes_previous_offspring() -> None:
     assert len(first_offspring) == 1
     assert second_snapshot.generation_number == 2
     assert second_snapshot.total_agents == 3
+
+
+def test_simulations_with_same_seed_create_same_resource_positions() -> None:
+    first = Simulation(seed=42)
+    second = Simulation(seed=42)
+
+    first.update(5.0)
+    second.update(5.0)
+
+    first_positions = [resource.position for resource in first.resources]
+    second_positions = [resource.position for resource in second.resources]
+
+    assert first_positions == second_positions
+
+
+def test_different_simulation_seeds_create_different_resource_positions() -> None:
+    first = Simulation(seed=42)
+    second = Simulation(seed=100)
+
+    first.update(5.0)
+    second.update(5.0)
+
+    first_positions = [resource.position for resource in first.resources]
+    second_positions = [resource.position for resource in second.resources]
+
+    assert first_positions != second_positions
+
+
+def test_simulation_seed_does_not_override_custom_spawner() -> None:
+    custom_spawner = ResourceSpawner(
+        world=WorldBounds(),
+        seed=123,
+    )
+
+    simulation = Simulation(
+        seed=42,
+        resource_spawner=custom_spawner,
+    )
+
+    assert simulation.resource_spawner is custom_spawner
+    assert custom_spawner.seed == 123

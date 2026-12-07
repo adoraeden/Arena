@@ -26,6 +26,7 @@ class Simulation:
 
     agents: list[Agent] = field(default_factory=list)
     resources: list[Resource] = field(default_factory=list)
+    seed: int | None = None
     elapsed_time: float = 0.0
     world: WorldBounds = field(default_factory=WorldBounds)
     collection_rate: float = 10.0
@@ -58,7 +59,10 @@ class Simulation:
         self.generation_manager = GenerationManager(evaluator=self.fitness_evaluator)
 
         if self.resource_spawner is None:
-            self.resource_spawner = ResourceSpawner(world=self.world)
+            self.resource_spawner = ResourceSpawner(
+                world=self.world,
+                seed=42 if self.seed is None else self.seed,
+            )
 
         self._archive_dead_agents()
 
