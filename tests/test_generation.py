@@ -95,3 +95,48 @@ def test_empty_generation_has_zero_fitness() -> None:
 
     assert snapshot.generation_average_fitness == 0.0
     assert snapshot.generation_best_fitness == 0.0
+
+
+def test_generation_cycle_records_statistics_before_reproduction() -> None:
+    simulation = Simulation()
+    simulation.add_agent(create_agent())
+    simulation.add_agent(create_agent())
+
+    snapshot, offspring = simulation.run_generation_cycle()
+
+    # Statistics describe the population before offspring are added.
+    assert snapshot.generation_number == 1
+    assert snapshot.total_agents == 2
+
+    # Successful offspring are registered in the simulation.
+    assert len(offspring) == 1
+    assert offspring[0] in simulation.agents
+    assert len(simulation.agents) == 3
+
+    # The simulation moves to the next generation.
+    assert simulation.generation_manager.generation_number == 2
+
+
+def test_empty_generation_cycle_advances_without_offspring() -> None:
+    simulation = Simulation()
+
+    snapshot, offspring = simulation.run_generation_cycle()
+
+    assert snapshot.generation_number == 1
+    assert snapshot.total_agents == 0
+    assert offspring == []
+    assert simulation.generation_manager.generation_number == 2
+
+
+def test_next_generation_cycle_includes_previous_offspring() -> None:
+    simulation = Simulation()
+    simulation.add_agent(create_agent())
+    simulation.add_agent(create_agent())
+
+    _, first_offspring = simulation.run_generation_cycle()
+
+    second_snapshot, _ = simulation.run_generation_cycle()
+
+    assert len(first_offspring) == 1
+    assert second_snapshot.generation_number == 2
+    assert second_snapshot.total_agents == 3

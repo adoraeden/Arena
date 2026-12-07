@@ -1,11 +1,12 @@
 
 from dataclasses import dataclass, field
-from arena.evolution.selection import SelectionManager
+
 from arena.agents.action import ActionExecutor
 from arena.agents.agent import Agent
 from arena.agents.decision import AgentDecision, RuleBasedPolicy
 from arena.agents.perception import AgentPerception, PerceptionSystem
 from arena.agents.policy import AgentPolicy
+from arena.analytics.population import PopulationStatistics
 from arena.analytics.resources import (
     ResourceAnalytics,
     ResourceAnalyticsSnapshot,
@@ -13,7 +14,7 @@ from arena.analytics.resources import (
 from arena.evolution.fitness import FitnessEvaluator
 from arena.evolution.generation import GenerationManager
 from arena.evolution.reproduction import ReproductionManager
-
+from arena.evolution.selection import SelectionManager
 from arena.resources.resource import Resource, ResourceState
 from arena.resources.spawner import ResourceSpawner
 from arena.simulation.world import WorldBounds
@@ -202,6 +203,15 @@ class Simulation:
         """Explicitly advance to the next generation."""
         return self.generation_manager.advance_generation()
 
+    def run_generation_cycle(
+        self,
+    ) -> tuple[PopulationStatistics, list[Agent]]:
+        """Record statistics, reproduce selected agents, and advance generation."""
+        snapshot = self.record_generation_statistics()
+        offspring = self.reproduce_selected_candidates()
+        self.advance_generation()
+
+        return snapshot, offspring
     def _collect_resources(self, agent: Agent, delta_time: float) -> float:
         """Collect resources that overlap the agent and return the total harvested."""
         if delta_time == 0:
