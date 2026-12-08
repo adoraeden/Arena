@@ -143,11 +143,18 @@ class Simulation:
             world=self.world,
         )
 
+
     def decide_agent(self, agent: Agent) -> AgentDecision:
         """Choose an action using the agent's current perception."""
         perception = self.observe_agent(agent)
 
+        neural_policy = agent.get_neural_policy()
+
+        if neural_policy is not None:
+           return neural_policy.decide(perception)
+
         return self.decision_system.decide(perception)
+
 
     def execute_agent_action(self, agent: Agent) -> AgentDecision:
         """Decide and execute an action for an agent."""

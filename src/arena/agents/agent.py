@@ -1,7 +1,14 @@
-from dataclasses import dataclass
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from arena.core.vector import Vector2D
 from arena.intelligence.genome import NeuralNetworkGenome
+
+if TYPE_CHECKING:
+    from arena.intelligence.policy import NeuralNetworkPolicy
 
 
 @dataclass
@@ -19,6 +26,19 @@ class Agent:
     age: float = 0.0
     max_lifespan: float = 1000.0
     genome: NeuralNetworkGenome | None = None
+    neural_policy: NeuralNetworkPolicy | None = field(
+        default=None,
+        init=False,
+        repr=False,
+        compare=False,
+    )
+    _policy_genome: NeuralNetworkGenome | None = field(
+        default=None,
+        init=False,
+        repr=False,
+        compare=False,
+    )
+
     def __post_init__(self) -> None:
         """Validate the agent's physical and energy properties."""
         if self.radius <= 0:
@@ -40,7 +60,7 @@ class Agent:
             raise ValueError("Survival time cannot be negative.")
 
         if self.energy == 0:
-          self.die()
+            self.die()
 
         if self.age < 0:
             raise ValueError("Agent age cannot be negative.")
@@ -49,7 +69,22 @@ class Agent:
             raise ValueError("Maximum lifespan must be greater than zero.")
 
         if self.age >= self.max_lifespan:
-         self.die()
+            self.die()
+
+    def get_neural_policy(self) -> NeuralNetworkPolicy | None:
+        """Return the cached neural policy for this agent's genome."""
+        if self.genome is None:
+            self.neural_policy = None
+            self._policy_genome = None
+            return None
+
+        if self._policy_genome is not self.genome:
+            from arena.intelligence.policy import NeuralNetworkPolicy
+
+            self.neural_policy = NeuralNetworkPolicy(self.genome.to_network())
+            self._policy_genome = self.genome
+
+        return self.neural_policy 
 
     def die(self) -> None:
         """Mark the agent as dead."""
@@ -73,7 +108,7 @@ class Agent:
         self.survival_time += active_time
 
         if self.age >= self.max_lifespan:
-         self.die()
+            self.die()
 
     def receive_resources(self, amount: float) -> None:
         """Add collected resources to a living agent."""

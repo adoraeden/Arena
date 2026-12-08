@@ -1,8 +1,11 @@
 
+import numpy as np
 import pytest
 
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
+from arena.intelligence.genome import NeuralNetworkGenome
+from arena.intelligence.policy import NeuralNetworkPolicy
 from arena.resources.resource import Resource
 from arena.simulation.engine import Simulation
 
@@ -16,6 +19,13 @@ def create_agent(
         velocity=Vector2D(0, 0),
         energy=energy,
         max_lifespan=max_lifespan,
+    )
+def create_genome(value: float = 0.0) -> NeuralNetworkGenome:
+    return NeuralNetworkGenome(
+        input_size=11,
+        hidden_size=16,
+        output_size=4,
+        parameters=np.full(260, value),
     )
 
 
@@ -122,3 +132,66 @@ def test_energy_death_during_harvesting_does_not_restore_energy() -> None:
     assert resource.quantity == pytest.approx(90.0)
     assert agent in simulation.dead_agents
     assert agent not in simulation.agents
+
+
+
+def test_agent_with_genome_uses_its_neural_policy(monkeypatch) -> None:
+    simulation = Simulation()
+    agent = create_agent()
+    agent.genome = create_genome()
+
+    simulation.add_agent(agent)
+
+    expected_decision = object()
+
+    def fake_decide(self, perception):
+        return expected_decision
+
+    monkeypatch.setattr(NeuralNetworkPolicy, "decide", fake_decide)
+
+    result = simulation.decide_agent(agent)
+
+    assert result is expected_decision
+
+
+def test_agents_with_different_genomes_have_separate_policies() -> None:
+    agent_a = create_agent()
+    agent_b = create_agent()
+
+    agent_a.genome = create_genome(0.0)
+    agent_b.genome = create_genome(1.0)
+
+    policy_a = agent_a.get_neural_policy()
+    policy_b = agent_b.get_neural_policy()
+
+    assert policy_a is not None
+    assert policy_b is not None
+    assert policy_a is not policy_b
+    assert policy_a.network is not policy_b.network
+
+    inputs = np.zeros(11)
+
+    output_a = policy_a.network.forward(inputs)
+    output_b = policy_b.network.forward(inputs)
+
+    assert not np.array_equal(output_a, output_b)
+
+
+def test_agent_without_genome_uses_rule_based_fallback() -> None:
+    simulation = Simulation()
+    agent = create_agent()
+
+    simulation.add_agent(agent)
+
+    expected_decision = object()
+
+    class FakeDecisionSystem:
+        def decide(self, perception):
+            return expected_decision
+
+    simulation.decision_system = FakeDecisionSystem()
+
+    result = simulation.decide_agent(agent)
+
+    assert result is expected_decision
+    assert agent.neural_policy is None
