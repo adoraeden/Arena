@@ -1,7 +1,8 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from arena.agents.agent import Agent
 from arena.intelligence.genome import NeuralNetworkGenome
+from arena.intelligence.mutation import GenomeMutator
 
 
 @dataclass
@@ -10,6 +11,7 @@ class ReproductionManager:
 
     reproduction_energy_threshold: float = 60.0
     reproduction_energy_cost: float = 30.0
+    genome_mutator: GenomeMutator = field(default_factory=GenomeMutator)
 
     def __post_init__(self) -> None:
         """Validate reproduction configuration."""
@@ -33,19 +35,14 @@ class ReproductionManager:
         )
 
     def reproduce(self, parent: Agent) -> Agent | None:
-        """Create an offspring by transferring energy from its parent."""
+        """Create an offspring by transferring energy and inheriting a genome."""
         if not self.can_reproduce(parent):
             return None
 
-        offspring_genome = None
+        offspring_genome: NeuralNetworkGenome | None = None
 
         if parent.genome is not None:
-            offspring_genome = NeuralNetworkGenome(
-                input_size=parent.genome.input_size,
-                hidden_size=parent.genome.hidden_size,
-                output_size=parent.genome.output_size,
-                parameters=parent.genome.parameters,
-            )
+            offspring_genome = self.genome_mutator.mutate(parent.genome)
 
         offspring = Agent(
             position=parent.position,

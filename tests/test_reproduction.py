@@ -5,6 +5,7 @@ from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
 from arena.evolution.reproduction import ReproductionManager
 from arena.intelligence.genome import NeuralNetworkGenome
+from arena.intelligence.mutation import GenomeMutator
 from arena.simulation.engine import Simulation
 
 
@@ -16,6 +17,7 @@ def create_agent(energy: float = 100.0) -> Agent:
         max_energy=100.0,
     )
 
+
 def create_genome() -> NeuralNetworkGenome:
     return NeuralNetworkGenome(
         input_size=11,
@@ -23,6 +25,8 @@ def create_genome() -> NeuralNetworkGenome:
         output_size=4,
         parameters=np.arange(260, dtype=float),
     )
+
+
 def test_reproduction_manager_uses_default_configuration() -> None:
     manager = ReproductionManager()
 
@@ -215,9 +219,13 @@ def test_simulation_returns_empty_list_when_no_candidates_exist() -> None:
     assert simulation.agents == []
 
 
-
 def test_offspring_inherits_parent_genome() -> None:
-    manager = ReproductionManager()
+    manager = ReproductionManager(
+        genome_mutator=GenomeMutator(
+            mutation_rate=0.0,
+            seed=42,
+        )
+    )
     parent = create_agent()
     parent.genome = create_genome()
 
@@ -264,3 +272,54 @@ def test_changing_offspring_genome_does_not_change_parent() -> None:
         parent.genome.parameters,
         original_parameters,
     )
+
+
+def test_offspring_genome_is_mutated() -> None:
+    manager = ReproductionManager(
+        genome_mutator=GenomeMutator(
+            mutation_rate=1.0,
+            mutation_strength=0.1,
+            seed=42,
+        )
+    )
+    parent = create_agent()
+    parent.genome = create_genome()
+
+    offspring = manager.reproduce(parent)
+
+    assert offspring is not None
+    assert offspring.genome is not None
+    assert not np.array_equal(
+        offspring.genome.parameters,
+        parent.genome.parameters,
+    )
+
+
+def test_reproduction_mutation_does_not_modify_parent_genome() -> None:
+    manager = ReproductionManager(
+        genome_mutator=GenomeMutator(
+            mutation_rate=1.0,
+            mutation_strength=0.1,
+            seed=42,
+        )
+    )
+    parent = create_agent()
+    parent.genome = create_genome()
+    original_parameters = parent.genome.parameters.copy()
+
+    manager.reproduce(parent)
+
+    assert np.array_equal(
+        parent.genome.parameters,
+        original_parameters,
+    )
+
+
+def test_offspring_without_parent_genome_has_no_genome() -> None:
+    manager = ReproductionManager()
+    parent = create_agent()
+
+    offspring = manager.reproduce(parent)
+
+    assert offspring is not None
+    assert offspring.genome is None
