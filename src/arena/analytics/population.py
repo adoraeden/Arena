@@ -1,6 +1,9 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import combinations
+
+import numpy as np
 
 from arena.agents.agent import Agent
 from arena.evolution.fitness import FitnessEvaluator
@@ -16,6 +19,7 @@ class PopulationStatistics:
     best_fitness: float
     generation_average_fitness: float
     generation_best_fitness: float
+    genome_diversity: float
 
     @classmethod
     def calculate(
@@ -55,6 +59,46 @@ class PopulationStatistics:
             default=0.0,
         )
 
+        neural_agents = [
+            agent
+            for agent in living_agents
+            if agent.genome is not None
+        ]
+
+        architectures = {
+            (
+                agent.genome.input_size,
+                agent.genome.hidden_size,
+                agent.genome.output_size,
+            )
+            for agent in neural_agents
+            if agent.genome is not None
+        }
+
+        if len(architectures) > 1:
+            raise ValueError(
+                "Neural genomes must share the same architecture "
+                "to measure population diversity."
+            )
+
+        genomes = [
+            agent.genome.parameters
+            for agent in neural_agents
+            if agent.genome is not None
+        ]
+
+        if len(genomes) < 2:
+            genome_diversity = 0.0
+        else:
+            pairwise_distances = [
+                np.linalg.norm(first - second) / np.sqrt(first.size)
+                for first, second in combinations(genomes, 2)
+            ]
+
+            genome_diversity = float(
+                sum(pairwise_distances) / len(pairwise_distances)
+            )
+
         return cls(
             generation_number=generation_number,
             total_agents=len(agents),
@@ -64,4 +108,5 @@ class PopulationStatistics:
             best_fitness=best_fitness,
             generation_average_fitness=generation_average_fitness,
             generation_best_fitness=generation_best_fitness,
+            genome_diversity=genome_diversity,
         )
