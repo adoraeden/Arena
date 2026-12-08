@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from arena.core.vector import Vector2D
+from arena.intelligence.genome import NeuralNetworkGenome
 
 
 @dataclass
@@ -17,7 +18,7 @@ class Agent:
     survival_time: float = 0.0
     age: float = 0.0
     max_lifespan: float = 1000.0
-
+    genome: NeuralNetworkGenome | None = None
     def __post_init__(self) -> None:
         """Validate the agent's physical and energy properties."""
         if self.radius <= 0:

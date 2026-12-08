@@ -1,8 +1,10 @@
+import numpy as np
 import pytest
 
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
 from arena.evolution.reproduction import ReproductionManager
+from arena.intelligence.genome import NeuralNetworkGenome
 from arena.simulation.engine import Simulation
 
 
@@ -14,7 +16,13 @@ def create_agent(energy: float = 100.0) -> Agent:
         max_energy=100.0,
     )
 
-
+def create_genome() -> NeuralNetworkGenome:
+    return NeuralNetworkGenome(
+        input_size=11,
+        hidden_size=16,
+        output_size=4,
+        parameters=np.arange(260, dtype=float),
+    )
 def test_reproduction_manager_uses_default_configuration() -> None:
     manager = ReproductionManager()
 
@@ -205,3 +213,54 @@ def test_simulation_returns_empty_list_when_no_candidates_exist() -> None:
 
     assert offspring == []
     assert simulation.agents == []
+
+
+
+def test_offspring_inherits_parent_genome() -> None:
+    manager = ReproductionManager()
+    parent = create_agent()
+    parent.genome = create_genome()
+
+    offspring = manager.reproduce(parent)
+
+    assert offspring is not None
+    assert offspring.genome is not None
+    assert np.array_equal(
+        offspring.genome.parameters,
+        parent.genome.parameters,
+    )
+
+
+def test_offspring_receives_independent_genome() -> None:
+    manager = ReproductionManager()
+    parent = create_agent()
+    parent.genome = create_genome()
+
+    offspring = manager.reproduce(parent)
+
+    assert offspring is not None
+    assert offspring.genome is not None
+    assert offspring.genome is not parent.genome
+    assert not np.shares_memory(
+        offspring.genome.parameters,
+        parent.genome.parameters,
+    )
+
+
+def test_changing_offspring_genome_does_not_change_parent() -> None:
+    manager = ReproductionManager()
+    parent = create_agent()
+    parent.genome = create_genome()
+    original_parameters = parent.genome.parameters.copy()
+
+    offspring = manager.reproduce(parent)
+
+    assert offspring is not None
+    assert offspring.genome is not None
+
+    offspring.genome.parameters[0] += 100.0
+
+    assert np.array_equal(
+        parent.genome.parameters,
+        original_parameters,
+    )

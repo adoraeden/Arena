@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from arena.agents.agent import Agent
+from arena.intelligence.genome import NeuralNetworkGenome
 
 
 @dataclass
@@ -36,12 +37,23 @@ class ReproductionManager:
         if not self.can_reproduce(parent):
             return None
 
+        offspring_genome = None
+
+        if parent.genome is not None:
+            offspring_genome = NeuralNetworkGenome(
+                input_size=parent.genome.input_size,
+                hidden_size=parent.genome.hidden_size,
+                output_size=parent.genome.output_size,
+                parameters=parent.genome.parameters,
+            )
+
         offspring = Agent(
             position=parent.position,
             velocity=parent.velocity,
             radius=parent.radius,
             energy=self.reproduction_energy_cost,
             max_energy=parent.max_energy,
+            genome=offspring_genome,
         )
 
         parent.consume_energy(self.reproduction_energy_cost)
