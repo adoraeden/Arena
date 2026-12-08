@@ -1,7 +1,7 @@
 import pytest
 
 from arena.agents.agent import Agent
-from arena.agents.decision import DecisionSystem, DecisionType
+from arena.agents.decision import DecisionSystem, DecisionType, RandomPolicy
 from arena.agents.perception import AgentPerception
 from arena.core.vector import Vector2D
 from arena.resources.resource import Resource
@@ -128,7 +128,6 @@ def test_invalid_agent_avoidance_threshold_is_rejected() -> None:
     with pytest.raises(ValueError, match="Agent avoidance threshold"):
         DecisionSystem(agent_avoidance_threshold=-0.1)
 
-
 def test_simulation_decides_using_agent_perception() -> None:
     simulation = Simulation()
 
@@ -149,3 +148,42 @@ def test_simulation_decides_using_agent_perception() -> None:
     assert decision.action == DecisionType.SEEK_RESOURCE
     assert decision.direction == Vector2D(1.0, 0.0)
     assert agent.position == Vector2D(500, 350)
+
+
+def test_random_policy_returns_valid_decision() -> None:
+    policy = RandomPolicy(seed=42)
+
+    decision = policy.decide(create_perception())
+
+    assert decision.action in tuple(DecisionType)
+    assert isinstance(decision.direction, Vector2D)
+
+
+def test_random_policy_is_reproducible_with_same_seed() -> None:
+    first_policy = RandomPolicy(seed=42)
+    second_policy = RandomPolicy(seed=42)
+
+    first_decisions = [
+        first_policy.decide(create_perception())
+        for _ in range(20)
+    ]
+
+    second_decisions = [
+        second_policy.decide(create_perception())
+        for _ in range(20)
+    ]
+
+    assert first_decisions == second_decisions
+
+
+def test_random_policy_can_select_idle() -> None:
+    policy = RandomPolicy(seed=42)
+
+    perception = create_perception(
+        resource_direction_x=0.0,
+        resource_direction_y=0.0,
+    )
+
+    decision = policy.decide(perception)
+
+    assert decision.action == DecisionType.IDLE

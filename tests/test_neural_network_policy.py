@@ -24,7 +24,7 @@ def test_policy_selects_action_with_highest_network_output():
         resource_distance=0.5,
         resource_direction_x=1.0,
         resource_direction_y=0.0,
-        agent_distance=0.5,
+        agent_distance=0.05,
         agent_direction_x=0.0,
         agent_direction_y=1.0,
         left_boundary_distance=0.5,
@@ -87,7 +87,7 @@ def test_policy_moves_away_from_agent_when_selected():
         resource_distance=0.5,
         resource_direction_x=1.0,
         resource_direction_y=0.0,
-        agent_distance=0.5,
+        agent_distance=0.05,
         agent_direction_x=0.0,
         agent_direction_y=1.0,
         left_boundary_distance=0.5,
@@ -199,3 +199,33 @@ def test_policy_rejects_network_with_invalid_output_size():
         pass
     else:
         raise AssertionError("Expected ValueError for invalid output size.")
+
+def test_policy_ignores_unavailable_actions():
+    network = FeedForwardNetwork(
+        input_size=11,
+        hidden_size=16,
+        output_size=4,
+        seed=42,
+    )
+
+    network.forward = lambda inputs: np.array([0.1, 0.9, 0.8, 0.2])
+
+    policy = NeuralNetworkPolicy(network)
+
+    perception = AgentPerception(
+        energy_ratio=1.0,
+        resource_distance=0.5,
+        resource_direction_x=1.0,
+        resource_direction_y=0.0,
+        agent_distance=0.5,
+        agent_direction_x=0.0,
+        agent_direction_y=0.0,
+        left_boundary_distance=0.5,
+        right_boundary_distance=0.5,
+        top_boundary_distance=0.5,
+        bottom_boundary_distance=0.5,
+    )
+
+    decision = policy.decide(perception)
+
+    assert decision.action == DecisionType.IDLE
