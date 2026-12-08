@@ -1,7 +1,12 @@
+import numpy as np
 import pytest
 
 from arena.agents.agent import Agent
 from arena.core.vector import Vector2D
+from arena.evolution.reproduction import ReproductionManager
+from arena.evolution.selection import SelectionManager
+from arena.intelligence.genome import NeuralNetworkGenome
+from arena.intelligence.mutation import GenomeMutator
 from arena.simulation.engine import Simulation
 
 
@@ -72,4 +77,67 @@ def test_complete_evolutionary_lifecycle() -> None:
     assert len(simulation.generation_manager.history) == 2
 
     # Advancing generations must not reset the population.
+    assert len(simulation.agents) == 3
+
+
+def create_genome(value: float) -> NeuralNetworkGenome:
+    return NeuralNetworkGenome(
+        input_size=11,
+        hidden_size=16,
+        output_size=4,
+        parameters=np.full(260, value),
+    )
+
+def test_fitness_selection_reproduces_neural_agent() -> None:
+    reproduction_manager = ReproductionManager(
+        genome_mutator=GenomeMutator(
+            mutation_rate=0.0,
+            seed=42,
+        )
+    )
+
+    simulation = Simulation(
+        selection_manager=SelectionManager(selection_ratio=0.5),
+        reproduction_manager=reproduction_manager,
+    )
+
+    strong_agent = create_agent(
+        resources=20,
+        survival_time=10,
+    )
+    strong_agent.genome = create_genome(1.0)
+
+    weak_agent = create_agent(
+        resources=1,
+        survival_time=1,
+    )
+    weak_agent.genome = create_genome(2.0)
+
+    simulation.add_agent(strong_agent)
+    simulation.add_agent(weak_agent)
+
+    selected = simulation.select_reproduction_candidates()
+
+    assert selected == [strong_agent]
+
+    offspring = simulation.reproduce_selected_candidates()
+
+    assert len(offspring) == 1
+
+    child = offspring[0]
+
+    assert child.genome is not None
+    assert np.array_equal(
+        child.genome.parameters,
+        strong_agent.genome.parameters,
+    )
+
+    assert child.genome is not strong_agent.genome
+    assert not np.shares_memory(
+        child.genome.parameters,
+        strong_agent.genome.parameters,
+    )
+
+    assert strong_agent.energy == 70.0
+    assert weak_agent.energy == 100.0
     assert len(simulation.agents) == 3
