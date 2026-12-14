@@ -40,6 +40,15 @@ class FeedForwardNetwork:
 
     def forward(self, inputs: np.ndarray) -> np.ndarray:
         """Process input values and return the network's outputs."""
+        predictions, _ = self.forward_with_cache(inputs)
+
+        return predictions
+
+    def forward_with_cache(
+        self,
+        inputs: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return predictions and hidden values from a forward pass."""
         inputs = np.asarray(inputs, dtype=float)
 
         if inputs.shape != (self.input_size,):
@@ -56,4 +65,4 @@ class FeedForwardNetwork:
             self.weights_hidden_output @ hidden_values + self.bias_output
         )
 
-        return output_values
+        return output_values, hidden_values

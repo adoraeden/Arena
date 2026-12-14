@@ -127,3 +127,22 @@ def test_forward_calculates_expected_output():
     ])
 
     assert np.allclose(output, expected)
+
+def test_forward_with_cache_returns_predictions_and_hidden_values() -> None:
+    network = FeedForwardNetwork(11, 16, 4, seed=42)
+    inputs = np.ones(11)
+
+    predictions, hidden_values = network.forward_with_cache(inputs)
+
+    assert predictions.shape == (4,)
+    assert hidden_values.shape == (16,)
+
+
+def test_forward_matches_predictions_from_forward_with_cache() -> None:
+    network = FeedForwardNetwork(11, 16, 4, seed=42)
+    inputs = np.ones(11)
+
+    predictions = network.forward(inputs)
+    cached_predictions, _ = network.forward_with_cache(inputs)
+
+    assert np.allclose(predictions, cached_predictions)
