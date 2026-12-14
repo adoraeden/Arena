@@ -213,7 +213,7 @@ src/arena/
 ├── resources/     # nodes · seeded spawn · collection · regeneration · depletion
 ├── intelligence/  # FeedForwardNetwork · NeuralNetworkPolicy · NeuralNetworkGenome · GenomeMutator
 │                  # loss · backpropagation · optimizer · NumPy training step + epoch loop
-├── evolution/     # Fitness · SelectionManager + TournamentSelectionManager · Reproduction · Generation   [ +mutation +crossover +inheritance ]
+├── evolution/     # Fitness · Selection · Reproduction · Generation (Phase 6 foundation)
 ├── analytics/     # PopulationStatistics · resource analytics
 ├── experiments/   # selection_comparison (P6)   [ → E1–E6, reproducible reports, dashboard ]
 └── visualization/ # Pygame-CE
