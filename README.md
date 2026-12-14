@@ -1,4 +1,3 @@
-
 ```text
    █████╗ ██████╗ ███████╗███╗   ██╗ █████╗
   ██╔══██╗██╔══██╗██╔════╝████╗  ██║██╔══██╗
@@ -15,13 +14,13 @@
 **An experimental platform for artificial life, autonomous agents, and evolving intelligence.**
 
 `Python 3.12.10` · `NumPy` · `Pygame-CE` · `Pytest` · `Ruff` · `Git`
-**Phases 1–6 complete** · **Phase 4 = M43** · **Phase 5 = M50** · **Phase 6 = complete through M57** · **Phase 7 = current** · **391 tests passing** · **Ruff clean**
-`adoraeden/ARENA` (private) · `main` + `origin/main` synced · HEAD `b9a025c` · CPU-only · no paid APIs
+**Phases 1–7 complete** · **Phase 4 = M43** · **Phase 5 = M50** · **Phase 6 = M57** · **Phase 7 = M67** · **Phase 8A = in progress through M74** · **Test suite passing** · **Ruff clean**
+`adoraeden/ARENA` (private) · CPU-first · no paid APIs
 
 > Build artificial worlds. Introduce intelligent agents. Give them problems to solve. Then observe what happens.
 > **Where artificial intelligence meets artificial life. Build. Experiment. Observe. Evolve.**
 
-ARENA is a **research environment**, not just a simulation. Agents live in simulated worlds and **survive, adapt, learn, evolve, compete, cooperate, and decide**; we study *what* emerges, *how* it emerges, and *why* one approach beats another. Visualization only lets us **observe** — **simulation + intelligence + analytics + experiments** are what make it research. **Two things built together:** the platform + real programming / math / algorithms / ML understanding.
+ARENA is a **research environment**, not just a simulation. Agents live in simulated worlds and **survive, adapt, learn, evolve, compete, cooperate, and decide**; we study *what* emerges, *how* it emerges, and *why* one approach beats another. Visualization only lets us **observe** — **simulation + intelligence + analytics + experiments** are what make it research. **Neural networks from scratch:** we implement the core learning machinery ourselves using NumPy — loss calculation, gradients, backpropagation, gradient descent, complete training steps, and an epoch-based training loop — to understand the mathematics and computation normally abstracted by high-level ML frameworks.
 
 ---
 
@@ -37,27 +36,28 @@ flowchart LR
   AN --> I
 ```
 
-**Evolutionary foundations `[complete Phase 6]` → neuroevolution `[Phase 7 planned]`**
+**Evolutionary foundations `[Phase 6 complete]` → neuroevolution `[Phase 7 complete]` → neural-network learning `[Phase 8 current]`**
 
 ```mermaid
 flowchart TD
   G[Initial population<br/>policy / genome] --> R[Run simulation episode]
   R --> F[Compute fitness<br/>resources + survival]
   F --> S{Selection<br/>Ranked OR Tournament}
-  S --> C[Reproduce selected<br/>+ inheritance + seeded mutation<br/><i>Phase 7 planned</i>]
-  C --> N[Next generation + diversity<br/><i>partial; diversity planned</i>]
+  S --> C[Reproduce selected<br/>+ inherited network parameters + seeded mutation]
+  C --> N[Next generation + diversity]
   N --> R
   N --> CP[Generation statistics + checkpoint<br/><i>stats built; checkpoints planned</i>]
 ```
 
 ## Under the hood *(verified)*
 
-- **Perception.** `AgentPerception.to_vector()` → **11 normalized:** `energy_ratio`; nearest-resource `distance + (x,y)`; nearest-agent `distance + (x,y)`; `left/right/top/bottom_boundary`. `AgentPolicy.decide(perception) -> AgentDecision` — **interchangeable**. `[built]` `RuleBasedPolicy`; `[planned]` MLP / RL / memory / Transformer.
+- **Perception.** `AgentPerception.to_vector()` → **11 normalized:** `energy_ratio`; nearest-resource `distance + (x,y)`; nearest-agent `distance + (x,y)`; `left/right/top/bottom_boundary`. `AgentPolicy.decide(perception) -> AgentDecision` — **interchangeable**. `[built]` `RuleBasedPolicy`, `NeuralNetworkPolicy`; `[planned]` RL / memory / Transformer.
 - **Action.** `ActionExecutor` → velocity (`movement_speed=50`); `SEEK_RESOURCE / AVOID_AGENT / AVOID_BOUNDARY / IDLE`.
-- **Artificial life `[Phase 5]`.** `Agent`: `energy/max_energy`, `age`, `max_lifespan`, `survival_time`, `alive`; `die()`; energy in/out w/ lifecycle; **die at 0 energy or lifespan expiry**; **archived `Simulation.dead_agents`**; active + archived population stats; **reproduction transfers energy**; **no genetic inheritance yet.**
+- **Artificial life `[Phase 5]`.** `Agent`: `energy/max_energy`, `age`, `max_lifespan`, `survival_time`, `alive`; `die()`; energy in/out w/ lifecycle; **die at 0 energy or lifespan expiry**; **archived `Simulation.dead_agents`**; active + archived population stats; **reproduction transfers energy**; neural-network parameter encoding and mutation are implemented in Phase 7.
 - **Resources `[Phase 3]`.** `Resource`; seeded `ResourcePlacer` / `ResourceSpawner`; collection; **regeneration + dynamic spawning + depletion/recovery**; lifecycle. `Simulation` resource metrics.
 - **Simulation `[Phase 1]`.** `Simulation`, `SimulationLoop` (**fixed timestep + accumulator**; `autonomous`; `advance(elapsed)`), `SimulationRunner`, `WorldBounds`, Pygame-CE render; `python -m arena`. `Simulation.seed`; `fixed_delta_time`. **Separate sim/visualization.**
-- **Analytics `[Phase 4]`.** `PopulationStatistics`, population + **resource analytics**, `ResourceAnalyticsSnapshot`, `ResourceAnalytics`, aggregated + environmental resource analytics. *(Note: **"population diversity" is planned for Phase 7**, not in P6's metrics.)*
+- **Analytics `[Phase 4]`.** `PopulationStatistics`, population + **resource analytics**, `ResourceAnalyticsSnapshot`, `ResourceAnalytics`, aggregated + environmental resource analytics.
+- **Neural intelligence `[Phases 7–8A]`.** `FeedForwardNetwork`, `NeuralNetworkPolicy`, `NeuralNetworkGenome`, `GenomeMutator`; NumPy implementations for MSE, gradients, backpropagation, gradient descent, training steps, and epoch-based training.
 
 ## Phase 6 — Evolutionary Foundations `[COMPLETE · M51–M57]`
 
@@ -86,18 +86,41 @@ experiments.compare_selection_strategies(  ← run the P6 comparison
     seed=42, episode_duration=10.0, fixed_delta_time=1/60)
 ```
 
-**Research question (P6):** *How do fitness function + selection strategy influence population performance?* **Compare ranked vs tournament selection on identical seeded starts; measure per-generation `average/best` + `generation_average/generation_best`, survival, resources, living/dead, total; run repeated seeds; ask why one wins; document limitations** *(fitness currently = resources + survival; no neural policy; no inheritance yet; results aren't guaranteed; fitness ≠ intelligence).*
+**Research question (P6):** *How do fitness function + selection strategy influence population performance?* **Compare ranked vs tournament selection on identical seeded starts; measure per-generation `average/best` + `generation_average/generation_best`, survival, resources, living/dead, total; run repeated seeds; ask why one wins; document limitations** *(Phase 6 used the existing policy substrate; neural-network policies and parameter evolution were developed in Phase 7. Results aren't guaranteed; fitness ≠ intelligence.)*
 
-## Phase 7 — Neuroevolution `[CURRENT · PLANNED]`
+## Phase 7 — Neuroevolution `[COMPLETE · M58–M67]`
 
-Goal: let evolution optimize **neural-network parameters.** Phase 6 = *which agents reproduce*; Phase 7 = *what information is inherited + how it changes.*
+Goal: let evolution optimize **neural-network parameters.** Phase 6 established which agents reproduce; Phase 7 connected evolutionary processes to neural-network policies and their parameters.
 
-1. **Small working NN first** (Phase 8A's NumPy MLP can serve; don't evolve arbitrary arrays; don't pretend they're intelligence).
-2. **Genome:** encode/decode **weights + biases.** 3. **Seeded mutation** + mutation strength. 4. **Crossover** where useful. 5. **Inheritance:** parents → offspring; currently `ReproductionManager` copies energy setup only. 6. **Selection + reproduction + generations** wiring. 7. **Fitness + population diversity.** 8. **Checkpoint save/load.** 9. **Benchmarks:** random · rule-based · evolved.
-**Research:** can evolutionary search improve policy? mutation strength? diversity preservation? evolved vs rule-based?
-**[not built]** `intelligence/` empty; no `mutation.py`/`genome.py`; no checkpointing. **Keep baselines separate.**
+- **Genome representation:** `NeuralNetworkGenome` encodes a network's weights and biases into a flat array and decodes them back into a network.
+- **Seeded mutation:** `GenomeMutator` applies configurable Gaussian mutations to selected parameters.
+- **Neural policy:** `NeuralNetworkPolicy` consumes the 11-feature perception vector and uses four output scores to select an available action.
+- **Evaluation:** compare rule-based, random, and evolved neural agents.
 
-## Full roadmap *(1–12; Phases 1–6 complete; see authoritative `ROADMAP.md`)*
+**Research question:** *Can evolutionary search improve a neural agent's policy, and how do evolved agents compare with rule-based and random baselines?* Results are evaluated experimentally, not assumed.
+## Phase 8 — Neural Networks and Learning Systems `[CURRENT]`
+
+**Phase 8A — Neural Networks from Scratch `[IN PROGRESS · M68–M74]`**
+
+We are building a trainable NumPy MLP and implementing the learning machinery ourselves rather than delegating the underlying calculations to PyTorch.
+
+| Milestone | What was implemented |
+|---|---|
+| **M68** | Mean Squared Error (MSE) loss. |
+| **M69** | MSE gradients with respect to predictions. |
+| **M70** | Output-layer backpropagation and cached forward-pass activations. |
+| **M71** | Hidden-layer backpropagation. |
+| **M72** | Gradient descent and parameter updates. |
+| **M73** | Complete supervised training step. |
+| **M74** | Dataset-based training loop with epochs and loss history. |
+
+The current training examples are manually created numerical data for controlled supervised-learning experiments, not observations or target labels collected from ARENA agents. The training loop processes one example at a time; evaluation on unseen data, mini-batches, Adam, and the PyTorch comparison remain future work.
+
+**Next direction:** evaluate generalization on unseen examples, then continue training experiments and connect the MLP to actual ARENA agent decisions through a properly designed learning setup.
+
+**Remaining Phase 8 tracks:** 8B Reinforcement Learning and DQN · 8C RNN/LSTM/GRU · 8D Attention and Transformers · 8E World Models.
+
+## Full roadmap *(1–12; Phases 1–7 complete; see authoritative `ROADMAP.md`)*
 
 | Phase | Focus | Status |
 |---|---|---|
@@ -107,18 +130,18 @@ Goal: let evolution optimize **neural-network parameters.** Phase 6 = *which age
 | 4 | Analytics Foundation | ✅ (M43) |
 | 5 | Artificial-Life Lifecycle (M44–M50) | ✅ (M50) |
 | **6** | **Evolutionary Foundations (M51–M57)** | **✅ (M57)** |
-| **7** | **Neuroevolution** | **Current → Planned** |
-| 8 | **Neural Networks & Learning** *(8A NumPy→PyTorch MLP/backprop/SGD/Adam · 8B RL/DQN · 8C RNN/LSTM/GRU · 8D Attention/Transformer · 8E World Models; ~4–7 mo)* | Planned |
+| **7** | **Neuroevolution (M58–M67)** | **✅ Complete** |
+| **8** | **Neural Networks & Learning** *(8A NumPy→PyTorch MLP/backprop/SGD/Adam · 8B RL/DQN · 8C RNN/LSTM/GRU · 8D Attention/Transformer · 8E World Models)* | **Current — 8A in progress (M68–M74)** |
 | 9 | Multi-Agent Intelligence | Planned |
 | 10 | Swarm Intelligence | Planned |
 | 11 | Advanced Artificial-Life Environments | Planned |
 | 12 | Research & Experimentation Platform *(Phase-6 comparison = seed)* | Planned |
 
-**Latest completed milestone:** **M57**. **Current phase:** **Phase 7**. **Next milestone:** **M58** *(number ok; **title/scope not yet established — inspect repo + Phase-7 scope first; don't renumber; don't move NN-RL/Transformer-style topics incorrectly; build small NN before evolving it**)*. *(Pre-P6 recorded "M51 title/scope TBD"; P6 has since shipped M51–M57.)*
+**Latest completed milestone:** **M74 — Implement Complete Training Loop**. **Current phase:** **Phase 8A — Neural Networks from Scratch**. **Next direction:** evaluate the trained network on unseen data; confirm the next milestone scope after inspecting the current code and tests.
 
 ## Research domains
 
-Artificial Life · Adaptive Intelligence · **Evolutionary Computation** *(fitness, selection, tournament, reproduction, generations, reproducibility, **selection-strategy comparison**; mutation/crossover next)* · Neural Intelligence · Reinforcement Learning · Multi-Agent · Swarm · Algorithm Comparison. **[base + P6 built; NN/RL/swarm planned]**
+Artificial Life · Adaptive Intelligence · Evolutionary Computation · Neural Intelligence · Supervised Learning · Reinforcement Learning · Multi-Agent · Swarm Intelligence · Algorithm Comparison.
 
 ## Tech stack
 
@@ -138,8 +161,8 @@ pip install -e ".[dev]"              # or: pip install -r requirements.txt
 
 ```powershell
 python -m arena                      # run simulation
-pytest                               # 391 passed
-ruff check .                         # Ruff clean
+pytest                               # run the test suite
+ruff check .                         # lint
 git status ; git branch --show-current ; git log -5 --oneline
 ```
 
@@ -180,7 +203,7 @@ print(sim.surviving_agent_count, len(sim.dead_agents), sim.total_resource_count)
 snap, offspring = sim.run_generation_cycle()
 ```
 
-## Project structure *(verified; items in `[ ]` are planned)*
+## Project structure *(verified; planned items are marked)*
 
 ```
 src/arena/
@@ -188,7 +211,8 @@ src/arena/
 ├── simulation/    # Simulation · SimulationLoop · SimulationRunner · WorldBounds · __main__ · application
 ├── agents/        # Agent(energy,age,lifespan,death) · Perception(11) · AgentPolicy · RuleBasedPolicy · ActionExecutor
 ├── resources/     # nodes · seeded spawn · collection · regeneration · depletion
-├── intelligence/  # [ empty → MLP + MLPPolicy + genome ]        ← Phase 7/8A
+├── intelligence/  # FeedForwardNetwork · NeuralNetworkPolicy · NeuralNetworkGenome · GenomeMutator
+│                  # loss · backpropagation · optimizer · NumPy training step + epoch loop
 ├── evolution/     # Fitness · SelectionManager + TournamentSelectionManager · Reproduction · Generation   [ +mutation +crossover +inheritance ]
 ├── analytics/     # PopulationStatistics · resource analytics
 ├── experiments/   # selection_comparison (P6)   [ → E1–E6, reproducible reports, dashboard ]
@@ -200,10 +224,6 @@ tests/  docs/(architecture,decisions,research-notes)  checkpoints/  results/  co
 
 ## How every milestone works
 
-**Understand → plan → small tested change → observe → record → meaningful commit.** Explain why; explain code; no large unexplained dumps; no rewrites; preserve architecture; inspect & extend (**don't recreate**); no renumbering; no unverified "tests passed." Test + diff review → **milestone commit `Phase N - Milestone NN: [verified title]`** → **push.** No "lesson"; no contribution farming. Full process + honesty rules: `PROJECT_STATUS.md`; long-term plan: **`ROADMAP.md`.** *(This artifact = output only; no changes; no push.)*
+**Understand → plan → small tested change → observe → record → meaningful commit.** Explain why; explain code; no large unexplained dumps; no rewrites; preserve architecture; inspect & extend (**don't recreate**); no renumbering; no unverified "tests passed." Test + diff review → **milestone commit `Phase N - Milestone NN: [verified title]`** → **push.** No "lesson"; no contribution farming. Full process + honesty rules: `PROJECT_STATUS.md`; long-term plan: **`ROADMAP.md`.** 
 
 **Vision:** a continuously evolving artificial world where different forms of intelligence can be built, tested, and studied. **License:** MIT. **Build. Experiment. Observe. Evolve.**
-
----
-
-**Corrections vs my last version:** P1–6 not just 1–4; P4/5/6 done; P6 = M51–M57 (added + corrected; M49 note preserved); P6 components + real `compare_selection_strategies`; **391** not 336/360; HEAD `b9a025c`; repo `adoraeden/ARENA`; `experiments/` not empty; Phase-7 current; honesty on what P6 does **not** include (no NN in P6, no mutation/inheritance/diversity/checkpoints, no NN-RL/Transformer in P7 confusion, no guaranteed results, seed details); accurate verified usage snippets.
