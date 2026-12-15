@@ -1,5 +1,6 @@
-
 from dataclasses import dataclass
+
+import numpy as np
 
 from arena.experiments.supervised_dataset import (
     generate_supervised_dataset,
@@ -18,6 +19,7 @@ class SupervisedExperimentResult:
     final_training_loss: float
     final_evaluation_loss: float
     loss_history: list[float]
+    evaluation_loss_history: list[float]
 
 
 def run_supervised_experiment(
@@ -28,7 +30,12 @@ def run_supervised_experiment(
     seed: int | None = 42,
 ) -> SupervisedExperimentResult:
     """Run a reproducible supervised learning experiment."""
-
+    if (
+        isinstance(epochs, bool)
+        or not isinstance(epochs, (int, np.integer))
+        or epochs <= 0
+    ):
+        raise ValueError("Epochs must be a positive integer.")
     dataset = generate_supervised_dataset(
         training_size=training_size,
         evaluation_size=evaluation_size,
@@ -58,30 +65,36 @@ def run_supervised_experiment(
         dataset.evaluation_targets,
     )
 
-    loss_history = train(
-        network,
-        dataset.training_inputs,
-        dataset.training_targets,
-        optimizer,
-        epochs=epochs,
-    )
+    loss_history = []
+    evaluation_loss_history = []
 
-    final_training_loss = evaluate(
-        network,
-        dataset.training_inputs,
-        dataset.training_targets,
-    )
+    for _ in range(epochs):
+        epoch_losses = train(
+            network,
+            dataset.training_inputs,
+            dataset.training_targets,
+            optimizer,
+            epochs=1,
+        )
 
-    final_evaluation_loss = evaluate(
-        network,
-        dataset.evaluation_inputs,
-        dataset.evaluation_targets,
-    )
+        loss_history.append(epoch_losses[-1])
+
+        evaluation_loss = evaluate(
+            network,
+            dataset.evaluation_inputs,
+            dataset.evaluation_targets,
+        )
+
+        evaluation_loss_history.append(evaluation_loss)
+
+    final_training_loss = loss_history[-1]
+    final_evaluation_loss = evaluation_loss_history[-1]
 
     return SupervisedExperimentResult(
         initial_training_loss=initial_training_loss,
         initial_evaluation_loss=initial_evaluation_loss,
         final_training_loss=final_training_loss,
         final_evaluation_loss=final_evaluation_loss,
+        evaluation_loss_history=evaluation_loss_history,
         loss_history=loss_history,
     )
