@@ -143,3 +143,55 @@ def train(
         loss_history.append(epoch_loss)
 
     return loss_history
+
+
+def evaluate(
+    network: FeedForwardNetwork,
+    inputs: np.ndarray,
+    targets: np.ndarray,
+) -> float:
+    """Evaluate a network on a dataset and return its mean squared error."""
+    inputs = np.asarray(inputs, dtype=float)
+    targets = np.asarray(targets, dtype=float)
+
+    if inputs.ndim != 2:
+        raise ValueError("Evaluation inputs must be two-dimensional.")
+
+    if targets.ndim != 2:
+        raise ValueError("Evaluation targets must be two-dimensional.")
+
+    if inputs.shape[0] == 0:
+        raise ValueError("Evaluation data cannot be empty.")
+
+    if inputs.shape[0] != targets.shape[0]:
+        raise ValueError(
+            "Inputs and targets must contain the same number of examples."
+        )
+
+    if inputs.shape[1] != network.input_size:
+        raise ValueError(
+            f"Expected {network.input_size} input features, "
+            f"received {inputs.shape[1]}."
+        )
+
+    if targets.shape[1] != network.output_size:
+        raise ValueError(
+            f"Expected {network.output_size} target values, "
+            f"received {targets.shape[1]}."
+        )
+
+    if not np.all(np.isfinite(inputs)):
+        raise ValueError("Evaluation inputs must contain finite values.")
+
+    if not np.all(np.isfinite(targets)):
+        raise ValueError("Evaluation targets must contain finite values.")
+
+    predictions = []
+
+    for sample_inputs in inputs:
+        sample_predictions = network.forward(sample_inputs)
+        predictions.append(sample_predictions)
+
+    predictions = np.array(predictions)
+
+    return mean_squared_error(predictions, targets)

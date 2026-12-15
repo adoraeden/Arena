@@ -5,7 +5,7 @@ import pytest
 from arena.intelligence.loss import mean_squared_error
 from arena.intelligence.network import FeedForwardNetwork
 from arena.intelligence.optimizer import GradientDescent
-from arena.intelligence.training import train, train_step
+from arena.intelligence.training import evaluate, train, train_step
 
 
 def create_network() -> FeedForwardNetwork:
@@ -197,3 +197,148 @@ def test_train_rejects_incorrect_feature_count() -> None:
 
     with pytest.raises(ValueError, match="input features"):
         train(network, inputs, targets, optimizer, epochs=5)
+
+
+def test_evaluate_returns_mean_squared_error() -> None:
+    network = create_network()
+
+    inputs = np.array([
+        [0.6, -0.4],
+        [-0.2, 0.5],
+    ])
+
+    targets = np.array([
+        [0.7],
+        [-0.3],
+    ])
+
+    predictions = np.array([
+        network.forward(sample_inputs)
+        for sample_inputs in inputs
+    ])
+
+    expected_loss = float(np.mean((predictions - targets) ** 2))
+
+    evaluation_loss = evaluate(network, inputs, targets)
+
+    assert evaluation_loss == pytest.approx(expected_loss)
+
+
+def test_evaluate_does_not_modify_network_parameters() -> None:
+    network = create_network()
+
+    inputs = np.array([
+        [0.6, -0.4],
+        [-0.2, 0.5],
+    ])
+
+    targets = np.array([
+        [0.7],
+        [-0.3],
+    ])
+
+    original_weights_input_hidden = network.weights_input_hidden.copy()
+    original_bias_hidden = network.bias_hidden.copy()
+    original_weights_hidden_output = network.weights_hidden_output.copy()
+    original_bias_output = network.bias_output.copy()
+
+    evaluate(network, inputs, targets)
+
+    assert np.array_equal(
+        network.weights_input_hidden,
+        original_weights_input_hidden,
+    )
+    assert np.array_equal(network.bias_hidden, original_bias_hidden)
+    assert np.array_equal(
+        network.weights_hidden_output,
+        original_weights_hidden_output,
+    )
+    assert np.array_equal(network.bias_output, original_bias_output)
+
+
+def test_evaluate_rejects_one_dimensional_inputs() -> None:
+    network = create_network()
+
+    with pytest.raises(ValueError, match="inputs must be two-dimensional"):
+        evaluate(
+            network,
+            np.array([0.6, -0.4]),
+            np.array([[0.7]]),
+        )
+
+
+def test_evaluate_rejects_one_dimensional_targets() -> None:
+    network = create_network()
+
+    with pytest.raises(ValueError, match="targets must be two-dimensional"):
+        evaluate(
+            network,
+            np.array([[0.6, -0.4]]),
+            np.array([0.7]),
+        )
+
+
+def test_evaluate_rejects_empty_data() -> None:
+    network = create_network()
+
+    with pytest.raises(ValueError, match="cannot be empty"):
+        evaluate(
+            network,
+            np.empty((0, 2)),
+            np.empty((0, 1)),
+        )
+
+
+def test_evaluate_rejects_mismatched_example_counts() -> None:
+    network = create_network()
+
+    with pytest.raises(ValueError, match="same number of examples"):
+        evaluate(
+            network,
+            np.zeros((3, 2)),
+            np.zeros((2, 1)),
+        )
+
+
+def test_evaluate_rejects_incorrect_feature_count() -> None:
+    network = create_network()
+
+    with pytest.raises(ValueError, match="input features"):
+        evaluate(
+            network,
+            np.zeros((2, 3)),
+            np.zeros((2, 1)),
+        )
+
+
+def test_evaluate_rejects_incorrect_target_count() -> None:
+    network = create_network()
+
+    with pytest.raises(ValueError, match="target values"):
+        evaluate(
+            network,
+            np.zeros((2, 2)),
+            np.zeros((2, 2)),
+        )
+
+
+def test_evaluate_rejects_non_finite_inputs() -> None:
+    network = create_network()
+
+    with pytest.raises(ValueError, match="inputs must contain finite values"):
+        evaluate(
+            network,
+            np.array([[np.nan, 0.5]]),
+            np.array([[0.7]]),
+        )
+
+
+def test_evaluate_rejects_non_finite_targets() -> None:
+    network = create_network()
+
+    with pytest.raises(ValueError, match="targets must contain finite values"):
+        evaluate(
+            network,
+            np.array([[0.6, -0.4]]),
+            np.array([[np.inf]]),
+        )
