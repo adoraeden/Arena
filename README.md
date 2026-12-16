@@ -14,8 +14,8 @@
 **An experimental platform for artificial life, autonomous agents, and evolving intelligence.**
 
 `Python 3.12.10` · `NumPy` · `Pygame-CE` · `Pytest` · `Ruff` · `Git` · `Matplotlib (analysis, optional)`
-**Phases 1–7 complete** · **Phase 8 current** · **Phase 8A in progress through M80** · **576 tests passing** · **Ruff clean**
-`adoraeden/ARENA` (private) · `main` synced with `origin/main` · latest: `f42afec` · CPU-first · no paid APIs
+**Phases 1–7 complete** · **Phase 8 current** · **Phase 8A in progress through M81** · **597 tests passing** · **Ruff clean**
+`adoraeden/ARENA` (private) · CPU-first · no paid APIs
 
 > Build artificial worlds. Introduce intelligent agents. Give them problems to solve. Then observe what happens.
 > **Where artificial intelligence meets artificial life. Build. Experiment. Observe. Evolve.**
@@ -61,7 +61,7 @@ flowchart TD
 - **Analytics (Phase 4).** `PopulationStatistics`, resource analytics snapshots/metrics, generation history. `[built]`
 - **Evolution (Phase 6).** Fitness, ranked + tournament selection, reproduction, generation cycles, seeded comparison experiments. `[built]`
 - **Neuroevolution (Phase 7).** Genome encode/decode + seeded Gaussian mutation + neural policy for the 11-feature agent observation. `[built]` (evolutionary optimization of policy parameters; not the same as Phase 8A supervised gradient training.)
-- **Neural learning (Phase 8A).** NumPy MSE, MSE gradient, output/hidden backprop, gradient descent, train step, epoch loop, evaluation, reproducible supervised dataset, controlled experiment, loss tracking, learning curves, learning-rate comparison. `[built through M80]`
+- **Neural learning (Phase 8A).** NumPy MSE, MSE gradient, output/hidden backprop, gradient descent, train step, epoch loop, evaluation, reproducible supervised dataset, controlled experiment, loss tracking, learning curves, learning-rate comparison. `[built through M81]`
 
 ## Two networks, two jobs (important)
 
@@ -91,7 +91,7 @@ ARENA currently has **two different MLP architectures** for **two different purp
 
 ![Supervised learning curves for the experimental 2-16-1 NumPy MLP](results/supervised_learning_curves.png)
 
-**EXPERIMENTAL RESULT — Supervised Learning Curves**  
+**EXPERIMENTAL RESULT — Supervised Learning Curves**
 *Experimental NumPy MLP: **2–16–1** (2 inputs, 16 hidden, 1 output; **65 trainable parameters**). Generated numerical dataset (2 input features → 1 target via the experiment’s deterministic `tanh` target function). Not the ARENA agent-policy network.*
 
 - **What the curves mean:** training loss and evaluation loss (MSE) across epochs; epoch 0 represents the initial losses before training updates.
@@ -102,7 +102,7 @@ ARENA currently has **two different MLP architectures** for **two different purp
 
 ![Learning-rate comparison for the experimental 2-16-1 NumPy MLP](results/learning_rate_comparison.png)
 
-**EXPERIMENTAL RESULT — Learning-Rate Comparison**  
+**EXPERIMENTAL RESULT — Learning-Rate Comparison**
 *Experimental NumPy MLP: **2–16–1** (**65 trainable parameters**). Four learning rates compared under identical seeded initial conditions. Training and evaluation MSE are shown across epochs.*
 
 - **Configuration (from script/report):** 2–16–1 network, 100 training examples, 25 evaluation examples, 100 epochs, seed 42, learning rates `0.01, 0.05, 0.1, 0.2`. Same dataset sizes/seed/architecture/epoch count across runs.
@@ -119,6 +119,26 @@ ARENA currently has **two different MLP architectures** for **two different purp
 | 0.2  | 0.534271 | 0.000234 | 0.632184 | 0.000291 |
 
 **Observations (careful):** all runs started from identical initial losses (same seed/setup). In this run, **0.05** produced the lowest final evaluation loss (0.000036), while **0.2** ended with higher final losses than the other tested rates. This is **one controlled seeded configuration** — it shows learning-rate sensitivity, **not** a universally optimal learning rate. Learning rate matters because it sets the step size of gradient-descent updates (too small = slow; too large = unstable/coarser convergence).
+
+### 3) Multi-seed learning-rate robustness (M81)
+
+![Multi-seed learning-rate robustness for the experimental 2-16-1 NumPy MLP](results/learning_rate_robustness.png)
+
+**EXPERIMENTAL RESULT — Multi-Seed Learning-Rate Robustness**
+*Experimental NumPy MLP: **2–16–1** (**65 trainable parameters**). Same supervised setup compared across **5 random seeds** (42, 123, 7, 99, 2026) for 4 learning rates. Solid line = mean MSE; shaded area = ±1 sample standard deviation (`ddof=1`). Early-training view shown; full runs were 100 epochs.*
+
+- **Configuration:** 2–16–1, 100 train / 25 eval, 100 epochs, seeds `42,123,7,99,2026`, learning rates `0.01,0.05,0.1,0.2` (20 total runs).
+- **Source (traced):** `scripts/run_learning_rate_robustness.py` → `arena.experiments.learning_rate_robustness.run_learning_rate_robustness()` → `arena.visualization.learning_rate_robustness.plot_learning_rate_robustness()`.
+- **Full report:** [`results/learning_rate_robustness.md`](results/learning_rate_robustness.md)
+
+| Learning rate | Mean train loss | Train SD | Mean eval loss | Eval SD |
+|---:|---:|---:|---:|---:|
+| 0.01 | 0.000224 | 0.000227 | 0.000223 | 0.000228 |
+| 0.05 | 0.000064 | 0.000055 | 0.000090 | 0.000085 |
+| 0.1  | 0.000049 | 0.000036 | 0.000079 | 0.000071 |
+| 0.2  | 0.000110 | 0.000110 | 0.000128 | 0.000122 |
+
+**Observations (careful):** in this 5-seed run, **0.1** had the lowest mean evaluation loss (0.000079); variation across seeds is visible in the SD/shaded bands. Small robustness check only — not a universal ranking.
 
 ## Phase 6 — Evolutionary Foundations `[COMPLETE · M51–M57]`
 
@@ -138,7 +158,7 @@ Phase 7 connected evolution to neural-network parameters: `NeuralNetworkGenome` 
 
 ## Phase 8 — Neural Networks and Learning Systems `[CURRENT]`
 
-### Phase 8A — Neural Networks from Scratch `[IN PROGRESS · M68–M80]`
+### Phase 8A — Neural Networks from Scratch `[IN PROGRESS · M68–M81]`
 
 The goal of 8A is to understand and implement the learning loop end-to-end in NumPy before relying on framework abstractions.
 
@@ -157,11 +177,25 @@ The goal of 8A is to understand and implement the learning loop end-to-end in Nu
 | M78 | Training + evaluation loss tracking across epochs (`evaluation_loss_history`) |
 | M79 | Supervised learning-curve visualization (`plot_learning_curves`) |
 | M80 | Controlled learning-rate comparison + visualization/report (`compare_learning_rates`, plot, script, saved report) |
+| M81 | Multi-seed learning-rate robustness comparison + visualization/report (same 2–16–1 setup across 5 seeds, mean ±1 sample std, plot, script, saved report) |
 
-**What 8A is right now:** a working, tested NumPy supervised-learning stack and controlled experiments on a generated dataset.  
+**What 8A is right now:** a working, tested NumPy supervised-learning stack and controlled experiments on a generated dataset.
 **What 8A is not (yet):** agent-observation training data, mini-batches, Adam, PyTorch parity run, or a claim that the live 11–16–4 agent policy was trained by this supervised loop.
 
 **Planned next tracks (not implemented):** 8B Reinforcement Learning / DQN · 8C RNN/LSTM/GRU · 8D Attention/Transformers · 8E World Models. PyTorch remains a **planned comparison** baseline, not the implementation used for the current NumPy training system.
+
+## What’s built so far (phase-wise, short)
+
+| Phase | Built (verified) |
+|---|---|
+| **1. Simulation Engine** | 2D world (`Vector2D`, `WorldBounds`), fixed-timestep loop, Pygame-CE app/render loop, `python -m arena`. |
+| **2. Agents & Decisions** | `Agent` state, 11 normalized perception features, `AgentPolicy` interface, rule-based decisions/actions. |
+| **3. Resources** | Resource nodes, seeded spawn/placement, collection, regeneration, depletion/recovery. |
+| **4. Analytics** | Population/resource analytics, snapshots, generation/resource metrics. |
+| **5. Artificial-Life Lifecycle** | Energy, age, lifespan, death, dead-agent archival, reproduction (energy transfer), lifecycle edge cases. |
+| **6. Evolutionary Foundations** | Fitness, ranked/tournament selection, reproduction + generation cycles, seeded strategy comparisons. |
+| **7. Neuroevolution** | Genome encode/decode, seeded Gaussian mutation, `NeuralNetworkPolicy` (11→16→4) for evolved agent behavior. |
+| **8A. Neural Nets from Scratch (current)** | NumPy MLP, MSE/loss gradients, backprop, gradient descent, train/eval loops, supervised dataset/experiments, learning curves, LR comparison + multi-seed robustness. |
 
 ## Full roadmap (1–12; no renaming/reordering)
 
@@ -174,14 +208,14 @@ The goal of 8A is to understand and implement the learning loop end-to-end in Nu
 | 5 | Artificial-Life Lifecycle | ✅ Complete (M50) |
 | 6 | Evolutionary Foundations | ✅ Complete (M57) |
 | 7 | Neuroevolution | ✅ Complete (M67) |
-| **8** | **Neural Networks & Learning Systems** (8A NumPy MLP/backprop/SGD; 8B RL/DQN; 8C RNN/LSTM/GRU; 8D Attention/Transformer; 8E World Models) | **Current — 8A in progress (M80)** |
+| **8** | **Neural Networks & Learning Systems** (8A NumPy MLP/backprop/SGD; 8B RL/DQN; 8C RNN/LSTM/GRU; 8D Attention/Transformer; 8E World Models) | **Current — 8A in progress (M81)** |
 | 9 | Multi-Agent Intelligence | Planned |
 | 10 | Swarm Intelligence | Planned |
 | 11 | Advanced Artificial-Life Environments | Planned |
 | 12 | Research & Experimentation Platform | Planned |
 
-**Latest completed milestone:** **M80 — Compare Learning Rates in Controlled Experiments** (`f42afec`).  
-**Current phase:** **Phase 8 — Neural Networks and Learning Systems (8A: Neural Networks from Scratch, in progress).**  
+**Latest completed milestone:** **M81 — Compare Learning-Rate Robustness Across Multiple Seeds**.
+**Current phase:** **Phase 8 — Neural Networks and Learning Systems (8A: Neural Networks from Scratch, in progress).**
 **Next direction (not a committed milestone):** continue 8A carefully (e.g., further controlled training/evaluation experiments / connect learning to ARENA tasks only when the setup is sound). Confirm next milestone scope by inspecting code/tests before numbering.
 
 ## Research domains
@@ -190,10 +224,10 @@ Artificial Life · Adaptive Intelligence · Evolutionary Computation · Neuroevo
 
 ## Tech stack
 
-**Core:** Python 3.12.10 (`>=3.12,<3.13`) · NumPy · Pygame-CE  
-**ML:** PyTorch *(planned comparison only; not used for current NumPy training implementation)*  
-**Analysis:** Matplotlib *(optional, `analysis` extra; used for learning-curve plots)* · Pandas *(planned)*  
-**Testing/QA:** Pytest · Ruff  
+**Core:** Python 3.12.10 (`>=3.12,<3.13`) · NumPy · Pygame-CE
+**ML:** PyTorch *(planned comparison only; not used for current NumPy training implementation)*
+**Analysis:** Matplotlib *(optional, `analysis` extra; used for learning-curve plots)* · Pandas *(planned)*
+**Testing/QA:** Pytest · Ruff
 **Dev:** Git · GitHub · VS Code / PowerShell / `.venv`
 
 `pyproject.toml`: `arena-ai-laboratory` v0.1.0; deps `numpy`, `pygame-ce`; optional `dev` (`pytest`, `ruff`), `analysis` (`matplotlib`); Ruff `E,F,I,UP`, line-length 88, py312; pytest `src` + `tests`, `-ra`.
@@ -213,7 +247,7 @@ pip install -e ".[dev,analysis]"     # add Matplotlib for experiment plots
 
 ```powershell
 python -m arena                      # run simulation (Pygame-CE)
-pytest                               # run test suite (576 passed at M80, re-verify locally)
+pytest                               # run test suite (597 passed locally; re-verify)
 ruff check .                         # lint
 git status ; git branch --show-current ; git log -5 --oneline
 ```
@@ -222,6 +256,7 @@ git status ; git branch --show-current ; git log -5 --oneline
 ```powershell
 pip install -e ".[analysis]"
 python scripts/run_learning_rate_comparison.py
+python scripts/run_learning_rate_robustness.py   # regenerate M81 graph/report
 ```
 
 **Library sanity check (verified):**
@@ -248,18 +283,21 @@ src/arena/
 ├── evolution/      # FitnessEvaluator · SelectionManager · TournamentSelectionManager · ReproductionManager · GenerationManager
 ├── analytics/      # PopulationStatistics · resource analytics
 ├── experiments/    # selection_comparison (P6) · policy_comparison (P7)
-│                   # supervised_dataset · supervised_experiment · learning_rate_comparison (P8A)
-└── visualization/  # Pygame-CE renderer/window · learning_curves · learning_rate_comparison
+│                   # supervised_dataset · supervised_experiment · learning_rate_comparison · learning_rate_robustness (P8A)
+└── visualization/  # Pygame-CE renderer/window · learning_curves · learning_rate_comparison · learning_rate_robustness
 
 scripts/
-└── run_learning_rate_comparison.py
+├── run_learning_rate_comparison.py
+└── run_learning_rate_robustness.py
 
 results/
-├── learning_rate_comparison.md      # tracked
-├── learning_rate_comparison.png     # tracked
-└── supervised_learning_curves.png   # local artifact (force-add if you want it on GitHub)
+├── learning_rate_comparison.md       # tracked
+├── learning_rate_comparison.png      # tracked
+├── learning_rate_robustness.md       # M81 report
+├── learning_rate_robustness.png      # M81 graph
+└── supervised_learning_curves.png    # M79 graph
 
-tests/              # pytest suite (see tests/test_*.py; 576 passing at M80)
+tests/              # pytest suite (see tests/test_*.py; 597 passing at M80)
 docs/               # architecture / decisions / research-notes (project docs)
 checkpoints/  configs/  results/  (generated/working dirs)
 ```
@@ -270,5 +308,5 @@ checkpoints/  configs/  results/  (generated/working dirs)
 
 **Understand → plan → small tested change → observe → record → meaningful commit.** Explain why; explain code; no large unexplained dumps; no rewrites; preserve architecture; inspect & extend (don't recreate); no renumbering; no unverified "tests passed." Test + diff review → milestone commit `Phase N - Milestone NN: [verified title]` → push. No "lesson"; no contribution farming.
 
-**Vision:** a continuously evolving artificial world where different forms of intelligence can be built, tested, and studied. **License:** MIT.  
+**Vision:** a continuously evolving artificial world where different forms of intelligence can be built, tested, and studied. **License:** MIT.
 **Build. Experiment. Observe. Evolve.**
