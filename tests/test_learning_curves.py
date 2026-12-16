@@ -22,12 +22,14 @@ def create_result() -> SupervisedExperimentResult:
 
 
 def get_plotting_module():
-    """Load the plotting module when Matplotlib is installed."""
-    pytest.importorskip("matplotlib")
+    """Load the plotting module using a non-interactive backend."""
+
+    matplotlib = pytest.importorskip("matplotlib")
+    matplotlib.use("Agg")
+
     return importlib.import_module(
         "arena.visualization.learning_curves"
     )
-
 
 def test_plot_contains_training_and_evaluation_curves() -> None:
     plotting = get_plotting_module()
