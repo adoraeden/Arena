@@ -30,11 +30,11 @@ The project is also deliberately **from-scratch where it matters**: core neural-
 
 ```mermaid
 flowchart LR
-  E[Simulated Environment<br/>world · resources · boundaries · time] --> P[Agent Perception<br/>11 normalized features]
-  P --> I[Intelligence<br/>rule-based · neural policy · evolution · (planned) RL/memory/attention/world models]
-  I --> A[Actions + Simulation<br/>move · collect · survive · reproduce]
+  E["Simulated Environment<br/>world · resources · boundaries · time"] --> P["Agent Perception<br/>11 normalized features"]
+  P --> I["Intelligence<br/>rule-based · neural policy · evolution · planned: RL, memory, attention, world models"]
+  I --> A["Actions + Simulation<br/>move · collect · survive · reproduce"]
   A --> E
-  A --> AN[Analytics + Experiments<br/>fitness · generation stats · learning curves · controlled comparisons]
+  A --> AN["Analytics + Experiments<br/>fitness · generation stats · learning curves · controlled comparisons"]
   AN --> I
 ```
 
