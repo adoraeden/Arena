@@ -18,16 +18,32 @@ def train_step(
     inputs: np.ndarray,
     targets: np.ndarray,
     optimizer: GradientDescent,
+    sample_weight: float = 1.0,
 ) -> float:
-    """Perform one complete supervised training step."""
+    """Perform one supervised training step with optional sample weighting."""
+    if isinstance(sample_weight, (bool, np.bool_)) or not np.isscalar(
+        sample_weight
+    ):
+        raise ValueError("Sample weight must be finite and non-negative.")
+
+    try:
+        sample_weight = float(sample_weight)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError(
+            "Sample weight must be finite and non-negative."
+        ) from error
+
+    if not np.isfinite(sample_weight) or sample_weight < 0:
+        raise ValueError("Sample weight must be finite and non-negative.")
+
     predictions, hidden_values = network.forward_with_cache(inputs)
 
-    loss = mean_squared_error(predictions, targets)
+    loss = mean_squared_error(predictions, targets) * sample_weight
 
     output_gradients = mean_squared_error_gradient(
         predictions,
         targets,
-    )
+    ) * sample_weight
 
     weights_hidden_output_gradients, bias_output_gradients = (
         calculate_output_layer_gradients(
@@ -64,8 +80,9 @@ def train(
     targets: np.ndarray,
     optimizer: GradientDescent,
     epochs: int,
+    sample_weights: np.ndarray | None = None,
 ) -> list[float]:
-    """Train a network over a dataset and return loss history."""
+    """Train a network using optional per-example weights."""
     inputs = np.asarray(inputs, dtype=float)
     targets = np.asarray(targets, dtype=float)
 
@@ -108,12 +125,44 @@ def train(
     if not np.all(np.isfinite(targets)):
         raise ValueError("Training targets must contain finite values.")
 
+    if sample_weights is None:
+        sample_weights = np.ones(inputs.shape[0], dtype=float)
+    else:
+        raw_sample_weights = np.asarray(sample_weights)
+
+        if np.issubdtype(raw_sample_weights.dtype, np.bool_):
+            raise ValueError("Sample weights must be numeric.")
+
+        if raw_sample_weights.shape != (inputs.shape[0],):
+            raise ValueError(
+                "Sample weights must contain one weight per example."
+            )
+
+        try:
+            sample_weights = np.asarray(
+                raw_sample_weights,
+                dtype=float,
+            )
+        except (TypeError, ValueError, OverflowError) as error:
+            raise ValueError("Sample weights must be numeric.") from error
+
+        if not np.all(np.isfinite(sample_weights)):
+            raise ValueError("Sample weights must contain finite values.")
+
+        if np.any(sample_weights < 0):
+            raise ValueError("Sample weights cannot be negative.")
+
+        if not np.any(sample_weights > 0):
+            raise ValueError("At least one sample weight must be positive.")
+
     loss_history = []
 
     for _ in range(epochs):
-        for sample_inputs, sample_targets in zip(
+        # Train using the corresponding weight for every example.
+        for sample_inputs, sample_targets, sample_weight in zip(
             inputs,
             targets,
+            sample_weights,
             strict=True,
         ):
             train_step(
@@ -121,8 +170,10 @@ def train(
                 sample_inputs,
                 sample_targets,
                 optimizer,
+                sample_weight=float(sample_weight),
             )
 
+        # Calculate the weighted training loss for this epoch.
         sample_losses = []
 
         for sample_inputs, sample_targets in zip(
@@ -139,7 +190,10 @@ def train(
 
             sample_losses.append(sample_loss)
 
-        epoch_loss = float(np.mean(sample_losses))
+        epoch_loss = float(
+            np.average(sample_losses, weights=sample_weights)
+        )
+
         loss_history.append(epoch_loss)
 
     return loss_history
@@ -150,7 +204,7 @@ def evaluate(
     inputs: np.ndarray,
     targets: np.ndarray,
 ) -> float:
-    """Evaluate a network on a dataset and return its mean squared error."""
+    """Evaluate a network and return its unweighted mean squared error."""
     inputs = np.asarray(inputs, dtype=float)
     targets = np.asarray(targets, dtype=float)
 

@@ -26,14 +26,28 @@ class FeedForwardNetwork:
 
         rng = np.random.default_rng(self.seed)
 
-        self.weights_input_hidden = rng.standard_normal(
-            (self.hidden_size, self.input_size)
+        # Xavier initialization for input-to-hidden weights.
+        input_hidden_limit = np.sqrt(
+            6.0 / (self.input_size + self.hidden_size)
+        )
+
+        self.weights_input_hidden = rng.uniform(
+            -input_hidden_limit,
+            input_hidden_limit,
+            size=(self.hidden_size, self.input_size),
         )
 
         self.bias_hidden = np.zeros(self.hidden_size)
 
-        self.weights_hidden_output = rng.standard_normal(
-            (self.output_size, self.hidden_size)
+        # Xavier initialization for hidden-to-output weights.
+        hidden_output_limit = np.sqrt(
+            6.0 / (self.hidden_size + self.output_size)
+        )
+
+        self.weights_hidden_output = rng.uniform(
+            -hidden_output_limit,
+            hidden_output_limit,
+            size=(self.output_size, self.hidden_size),
         )
 
         self.bias_output = np.zeros(self.output_size)

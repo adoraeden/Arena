@@ -342,3 +342,122 @@ def test_evaluate_rejects_non_finite_targets() -> None:
             np.array([[0.6, -0.4]]),
             np.array([[np.inf]]),
         )
+
+
+def test_weighted_train_step_scales_loss_and_gradients() -> None:
+    unweighted_network = create_network()
+    weighted_network = create_network()
+
+    inputs = np.array([0.6, -0.4])
+    targets = np.array([0.7])
+
+    initial_loss = mean_squared_error(
+        unweighted_network.forward(inputs),
+        targets,
+    )
+
+    train_step(
+        unweighted_network,
+        inputs,
+        targets,
+        GradientDescent(learning_rate=0.2),
+    )
+
+    weighted_loss = train_step(
+        weighted_network,
+        inputs,
+        targets,
+        GradientDescent(learning_rate=0.1),
+        sample_weight=2.0,
+    )
+
+    assert weighted_loss == pytest.approx(initial_loss * 2)
+
+    assert np.allclose(
+        weighted_network.weights_input_hidden,
+        unweighted_network.weights_input_hidden,
+    )
+
+    assert np.allclose(
+        weighted_network.weights_hidden_output,
+        unweighted_network.weights_hidden_output,
+    )
+
+    assert np.allclose(
+        weighted_network.bias_hidden,
+        unweighted_network.bias_hidden,
+    )
+
+    assert np.allclose(
+        weighted_network.bias_output,
+        unweighted_network.bias_output,
+    )
+
+
+def test_train_accepts_per_example_weights() -> None:
+    network = FeedForwardNetwork(2, 2, 1, seed=42)
+    optimizer = GradientDescent(learning_rate=0.1)
+
+    inputs = np.array([
+        [0.0, 0.0],
+        [0.2, 0.1],
+        [-0.2, 0.2],
+    ])
+
+    targets = np.array([
+        [0.0],
+        [0.1],
+        [-0.4],
+    ])
+
+    sample_weights = np.array([1.0, 2.0, 3.0])
+
+    history = train(
+        network,
+        inputs,
+        targets,
+        optimizer,
+        epochs=3,
+        sample_weights=sample_weights,
+    )
+
+    assert len(history) == 3
+    assert all(np.isfinite(loss) for loss in history)
+
+
+def test_train_rejects_incorrect_sample_weight_count() -> None:
+    network = FeedForwardNetwork(2, 2, 1, seed=42)
+
+    with pytest.raises(ValueError, match="one weight per example"):
+        train(
+            network,
+            np.zeros((3, 2)),
+            np.zeros((3, 1)),
+            GradientDescent(),
+            epochs=1,
+            sample_weights=np.array([1.0, 2.0]),
+        )
+
+
+@pytest.mark.parametrize(
+    "sample_weights",
+    [
+        np.array([1.0, -1.0]),
+        np.array([1.0, np.nan]),
+        np.array([0.0, 0.0]),
+    ],
+)
+def test_train_rejects_invalid_sample_weights(
+    sample_weights: np.ndarray,
+) -> None:
+    network = FeedForwardNetwork(2, 2, 1, seed=42)
+
+    with pytest.raises(ValueError):
+        train(
+            network,
+            np.zeros((2, 2)),
+            np.zeros((2, 1)),
+            GradientDescent(),
+            epochs=1,
+            sample_weights=sample_weights,
+        )
