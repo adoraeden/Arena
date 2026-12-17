@@ -14,8 +14,8 @@
 **An experimental platform for artificial life, autonomous agents, and evolving intelligence.**
 
 `Python 3.12.10` · `NumPy` · `Pygame-CE` · `Pytest` · `Ruff` · `Git` · `Matplotlib (analysis, optional)`
-**Phases 1–7 complete** · **Phase 8 current** · **Phase 8A in progress through M81** · **597 tests passing** · **Ruff clean**
-`adoraeden/ARENA` (private) · CPU-first · no paid APIs
+**Phases 1–7 complete** · **Phase 8 current** · **Phase 8A in progress through M82** · **test suite passing** · **Ruff clean**
+`adoraeden/ARENA` · CPU-first · no paid APIs
 
 > Build artificial worlds. Introduce intelligent agents. Give them problems to solve. Then observe what happens.
 > **Where artificial intelligence meets artificial life. Build. Experiment. Observe. Evolve.**
@@ -61,7 +61,7 @@ flowchart TD
 - **Analytics (Phase 4).** `PopulationStatistics`, resource analytics snapshots/metrics, generation history. `[built]`
 - **Evolution (Phase 6).** Fitness, ranked + tournament selection, reproduction, generation cycles, seeded comparison experiments. `[built]`
 - **Neuroevolution (Phase 7).** Genome encode/decode + seeded Gaussian mutation + neural policy for the 11-feature agent observation. `[built]` (evolutionary optimization of policy parameters; not the same as Phase 8A supervised gradient training.)
-- **Neural learning (Phase 8A).** NumPy MSE, MSE gradient, output/hidden backprop, gradient descent, train step, epoch loop, evaluation, reproducible supervised dataset, controlled experiment, loss tracking, learning curves, learning-rate comparison. `[built through M81]`
+- **Neural learning (Phase 8A).** NumPy MSE, backpropagation, gradient descent, evaluation, learning curves, multi-seed learning-rate experiments, and an 11–16–4 imitation-learning study comparing class weighting with Xavier initialization. `[built through M82]`
 
 ## Two networks, two jobs (important)
 
@@ -76,12 +76,12 @@ ARENA currently has **two different MLP architectures** for **two different purp
 | Trainable parameters | **65** | **260** |
 | Parameter breakdown | 2×16 + 16 + 16×1 + 1 = 32 + 16 + 16 + 1 | 11×16 + 16 + 4×16 + 4 = 176 + 16 + 64 + 4 |
 | Purpose | Controlled supervised-learning experiments (verify/observe learning mechanics) | Agent decision-making inside the simulation |
-| Data | Generated numerical dataset (2 inputs → 1 target) | Live/structured agent perception features |
-| Learning / optimization | **Backpropagation + gradient descent** (Phase 8A) | **Neuroevolution** (genome + seeded mutation, Phase 7) |
+| Data | Generated numerical dataset (2 inputs → 1 target) | 11-feature agent perception; M82 also collected rule-based teacher demonstrations |
+| Learning / optimization | **Backpropagation + gradient descent** (Phase 8A) | **Neuroevolution** (P7) and **supervised imitation learning** (M82 experiment) |
 | Used to control live ARENA agents now? | **No** (experimental only) | **Yes, as the neural policy architecture** |
-| Trained by Phase 8A supervised experiments? | **Yes** | **No** (not claimed) |
+| Trained by Phase 8A supervised experiments? | **Yes** | **Yes** — an offline teacher-imitation checkpoint was trained in M82; in-simulation evaluation is next in M83. |
 
-**Clarity rule:** the 2–16–1 network is an **experimental instrument** for validating the NumPy training stack. The 11–16–4 network is the **agent-policy network**. The graphs below belong to the **2–16–1 experimental network only**.
+**Clarity rule:** the 2–16–1 network is an **experimental instrument** for validating the NumPy training stack. The 11–16–4 network is the **agent-policy network**. M82 trained the latter offline to imitate `RuleBasedPolicy`; M83 will test the trained policy inside the simulation. The learning-curve and learning-rate graphs below still belong to the **2–16–1 experimental network only**.
 
 ## Experimental results (Phase 8A) — 2–16–1 supervised-learning network
 
@@ -140,6 +140,65 @@ ARENA currently has **two different MLP architectures** for **two different purp
 
 **Observations (careful):** in this 5-seed run, **0.1** had the lowest mean evaluation loss (0.000079); variation across seeds is visible in the SD/shaded bands. Small robustness check only — not a universal ranking.
 
+
+### Agent-policy imitation learning & Xavier initialization (M82)
+
+M82 moved Phase 8A from a small mathematical learning task to an ARENA decision-making task. We collected demonstrations from the existing `RuleBasedPolicy` teacher and trained the **11–16–4 agent-policy MLP** to imitate its decisions.
+
+This is a separate experiment from the 2–16–1 network and plots above.
+
+**Research question:** *Can the network learn less-represented agent behaviours without losing its ability to learn common behaviours — and how much does weight initialization affect that outcome?*
+
+#### Experimental setup
+
+- **Network:** 11 inputs → 16 hidden neurons → 4 action outputs (**260 trainable parameters**).
+- **Inputs:** the 11 normalized perception features already used by ARENA agents.
+- **Actions:** `SEEK_RESOURCE`, `AVOID_AGENT`, `AVOID_BOUNDARY`, and `IDLE`.
+- **Teacher:** `RuleBasedPolicy`; its selected action is the target label for each recorded observation.
+- **Dataset:** **50,400 training examples** and **25,200 evaluation examples**, collected from seeded simulation scenarios.
+- **Controlled training settings:** dataset seed 42, network seed 123, shuffle seed 456, learning rate 0.05, and 10 epochs. The baseline and Xavier runs used the same data, architecture, and training settings; initialization was the experimental variable.
+
+#### The problem we observed
+
+The action distribution was uneven: `SEEK_RESOURCE` made up 54.13% of training examples, while `AVOID_BOUNDARY` made up only 5.02%. The baseline learned the common resource-seeking action well but struggled with avoidance actions and did not correctly predict `IDLE` in the raw evaluation predictions.
+
+Inverse-frequency class weighting improved the two avoidance recalls, but reduced `SEEK_RESOURCE` recall and still produced **0% raw `IDLE` recall**. Multiplying the `IDLE` class weight by another factor of three did not solve that failure either. This showed that changing class importance alone was not enough.
+
+A further diagnostic pointed to the network's starting weights. With the original standard-normal initialization, many `tanh` outputs were already close to -1 or +1. Near those extremes, the `tanh` derivative (`1 - output²`) becomes very small, so backpropagation receives a weaker signal for correcting the weights. This is consistent with a **vanishing-gradient / activation-saturation** problem. It was evidence of a contributing factor, not proof that initialization was the only cause.
+
+#### Xavier initialization: a better starting scale
+
+We replaced the standard-normal weight draws with **Xavier uniform initialization**, calculating a separate range for each layer:
+
+```python
+limit = np.sqrt(6.0 / (fan_in + fan_out))
+weights = rng.uniform(-limit, limit, size=(fan_out, fan_in))
+```
+
+Here, `fan_in` is the number of inputs to a layer and `fan_out` is the number of neurons it feeds into. For the 11–16–4 network, the resulting ranges were approximately:
+
+- Input → hidden: **−0.471 to +0.471**
+- Hidden → output: **−0.548 to +0.548**
+
+The biases remained zero. Xavier does not remove randomness or guarantee a solution; it gives each layer a more controlled starting scale intended to reduce excessive activation saturation.
+
+#### Raw evaluation results
+
+The table below reports **raw network predictions before action masking**. This matters because ARENA's policy can mask an unavailable action after the network produces its scores; a masked decision is not, by itself, evidence that the network learned that action.
+
+| Training approach | Raw accuracy | SEEK_RESOURCE recall | AVOID_AGENT recall | AVOID_BOUNDARY recall | IDLE recall |
+|---|---:|---:|---:|---:|---:|
+| Baseline · standard-normal weights | 56.37% | 92.38% | 31.23% | 9.82% | 0% |
+| Inverse-frequency class weights | 54.20% | 73.84% | 60.04% | 48.46% | 0% |
+| Extra 3× IDLE class weight | 52.68% | 66.35% | 77.66% | 30.50% | 0% |
+| **Xavier uniform initialization** | **78.31%** | **91.92%** | **33.29%** | **23.31%** | **100%** |
+
+With Xavier initialization, raw evaluation MSE fell from **0.5813** (baseline) to **0.3020**. The network correctly predicted `IDLE` on all **5,304 of 5,304** IDLE evaluation examples — before action masking. `SEEK_RESOURCE` recall remained close to the baseline, and both avoidance recalls improved over the baseline.
+
+**Research observation:** in this controlled run, improving the initial weight scale was much more effective for the IDLE failure than increasing the IDLE class weight. Xavier also improved overall raw accuracy and evaluation MSE, although the avoidance actions still leave room for improvement.
+
+**Limits of this result:** this is one seeded experiment on a held-out split drawn from the same scenario families, not proof of generalization to entirely new environments or seeds. It also does not yet show how the trained policy behaves over full simulation episodes. **M83 is the next step: evaluate the trained policy inside ARENA's simulation.**
+
 ## Phase 6 — Evolutionary Foundations `[COMPLETE · M51–M57]`
 
 | Milestone | Implementation (verified) |
@@ -158,7 +217,7 @@ Phase 7 connected evolution to neural-network parameters: `NeuralNetworkGenome` 
 
 ## Phase 8 — Neural Networks and Learning Systems `[CURRENT]`
 
-### Phase 8A — Neural Networks from Scratch `[IN PROGRESS · M68–M81]`
+### Phase 8A — Neural Networks from Scratch `[IN PROGRESS · M68–M82]`
 
 The goal of 8A is to understand and implement the learning loop end-to-end in NumPy before relying on framework abstractions.
 
@@ -178,9 +237,10 @@ The goal of 8A is to understand and implement the learning loop end-to-end in Nu
 | M79 | Supervised learning-curve visualization (`plot_learning_curves`) |
 | M80 | Controlled learning-rate comparison + visualization/report (`compare_learning_rates`, plot, script, saved report) |
 | M81 | Multi-seed learning-rate robustness comparison + visualization/report (same 2–16–1 setup across 5 seeds, mean ±1 sample std, plot, script, saved report) |
+| M82 | Agent-policy imitation-learning investigation: simulation demonstrations, baseline vs class-weighted training, raw/masked prediction analysis, and Xavier initialization experiment on the 11–16–4 network |
 
-**What 8A is right now:** a working, tested NumPy supervised-learning stack and controlled experiments on a generated dataset.
-**What 8A is not (yet):** agent-observation training data, mini-batches, Adam, PyTorch parity run, or a claim that the live 11–16–4 agent policy was trained by this supervised loop.
+**What 8A is right now:** a tested NumPy supervised-learning stack, controlled mathematical experiments on the 2–16–1 network, and an offline teacher-imitation experiment on the 11–16–4 agent-policy network.
+**What 8A has not established yet:** in-simulation performance of the trained imitation policy, generalization to entirely new scenario families, mini-batch training, Adam, or PyTorch parity. M83 will evaluate the trained policy inside the simulation.
 
 **Planned next tracks (not implemented):** 8B Reinforcement Learning / DQN · 8C RNN/LSTM/GRU · 8D Attention/Transformers · 8E World Models. PyTorch remains a **planned comparison** baseline, not the implementation used for the current NumPy training system.
 
@@ -208,15 +268,15 @@ The goal of 8A is to understand and implement the learning loop end-to-end in Nu
 | 5 | Artificial-Life Lifecycle | ✅ Complete (M50) |
 | 6 | Evolutionary Foundations | ✅ Complete (M57) |
 | 7 | Neuroevolution | ✅ Complete (M67) |
-| **8** | **Neural Networks & Learning Systems** (8A NumPy MLP/backprop/SGD; 8B RL/DQN; 8C RNN/LSTM/GRU; 8D Attention/Transformer; 8E World Models) | **Current — 8A in progress (M81)** |
+| **8** | **Neural Networks & Learning Systems** (8A NumPy MLP/backprop/SGD + imitation learning; 8B RL/DQN; 8C RNN/LSTM/GRU; 8D Attention/Transformer; 8E World Models) | **Current — 8A in progress (M82)** |
 | 9 | Multi-Agent Intelligence | Planned |
 | 10 | Swarm Intelligence | Planned |
 | 11 | Advanced Artificial-Life Environments | Planned |
 | 12 | Research & Experimentation Platform | Planned |
 
-**Latest completed milestone:** **M81 — Compare Learning-Rate Robustness Across Multiple Seeds**.
+**Latest completed milestone:** **M82 — Investigate Imitation Learning**.
 **Current phase:** **Phase 8 — Neural Networks and Learning Systems (8A: Neural Networks from Scratch, in progress).**
-**Next direction (not a committed milestone):** continue 8A carefully (e.g., further controlled training/evaluation experiments / connect learning to ARENA tasks only when the setup is sound). Confirm next milestone scope by inspecting code/tests before numbering.
+**Next milestone:** **M83 — Evaluate Trained Policies in the Simulation**. Inspect the existing simulation and policy integration before finalizing its scope.
 
 ## Research domains
 
