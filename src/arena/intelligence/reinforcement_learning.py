@@ -1,4 +1,5 @@
-﻿from dataclasses import dataclass
+﻿import random
+from dataclasses import dataclass, field
 from enum import Enum
 from math import hypot, isfinite
 
@@ -246,3 +247,262 @@ class Experience:
             )
 
 
+@dataclass
+class QTable:
+    """Store action-value estimates for discrete agent states."""
+
+    initial_value: float = 0.0
+    _values: dict[RLState, dict[DecisionType, float]] = field(
+        default_factory=dict,
+        init=False,
+        repr=False,
+    )
+
+    def __post_init__(self) -> None:
+        """Validate the initial Q-value."""
+        if (
+            isinstance(self.initial_value, bool)
+            or not isinstance(self.initial_value, (int, float))
+            or not isfinite(self.initial_value)
+        ):
+            raise ValueError("Initial Q-value must be a finite number.")
+
+        self.initial_value = float(self.initial_value)
+
+    def _get_row(self, state: RLState) -> dict[DecisionType, float]:
+        """Return the Q-values for a state, creating them when necessary."""
+        if not isinstance(state, RLState):
+            raise ValueError("State must be an RLState.")
+
+        if state not in self._values:
+            self._values[state] = {
+                action: self.initial_value
+                for action in DecisionType
+            }
+
+        return self._values[state]
+
+    def get_value(
+        self,
+        state: RLState,
+        action: DecisionType,
+    ) -> float:
+        """Return the estimated value of an action in a state."""
+        if not isinstance(action, DecisionType):
+            raise ValueError("Action must be a valid DecisionType.")
+
+        return self._get_row(state)[action]
+
+    def set_value(
+        self,
+        state: RLState,
+        action: DecisionType,
+        value: float,
+    ) -> None:
+        """Update the estimated value of a state-action pair."""
+        if not isinstance(action, DecisionType):
+            raise ValueError("Action must be a valid DecisionType.")
+
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not isfinite(value)
+        ):
+            raise ValueError("Q-value must be a finite number.")
+
+        self._get_row(state)[action] = float(value)
+
+    def get_values(self, state: RLState) -> dict[DecisionType, float]:
+        """Return a copy of all action values for a state."""
+        return self._get_row(state).copy()
+
+
+
+@dataclass
+class QLearning:
+    """Learn action values using tabular Q-learning."""
+
+    learning_rate: float = 0.1
+    discount_factor: float = 0.99
+    q_table: QTable = field(default_factory=QTable)
+    seed: int | None = None
+    rng: random.Random = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        """Validate the learning configuration."""
+        if (
+            isinstance(self.learning_rate, bool)
+            or not isinstance(self.learning_rate, (int, float))
+            or not isfinite(self.learning_rate)
+            or not 0 < self.learning_rate <= 1
+        ):
+            raise ValueError("Learning rate must be between 0 and 1.")
+
+        if (
+            isinstance(self.discount_factor, bool)
+            or not isinstance(self.discount_factor, (int, float))
+            or not isfinite(self.discount_factor)
+            or not 0 <= self.discount_factor <= 1
+        ):
+            raise ValueError("Discount factor must be between 0 and 1.")
+
+        if not isinstance(self.q_table, QTable):
+            raise ValueError("Q-table must be a QTable instance.")
+
+        if self.seed is not None and (
+            isinstance(self.seed, bool)
+            or not isinstance(self.seed, int)
+        ):
+            raise ValueError("Seed must be an integer or None.")
+
+        self.learning_rate = float(self.learning_rate)
+        self.discount_factor = float(self.discount_factor)
+        self.rng = random.Random(self.seed)
+
+    @staticmethod
+    def available_actions(state: RLState) -> tuple[DecisionType, ...]:
+        """Return the actions available in a given state."""
+        if not isinstance(state, RLState):
+            raise ValueError("State must be an RLState.")
+
+        available = {DecisionType.IDLE}
+
+        if state.resource != ResourceProximity.ABSENT:
+            available.add(DecisionType.SEEK_RESOURCE)
+
+        if state.nearby_agent:
+            available.add(DecisionType.AVOID_AGENT)
+
+        if state.boundary_danger:
+            available.add(DecisionType.AVOID_BOUNDARY)
+
+        return tuple(
+            action for action in DecisionType if action in available
+        )
+
+    def select_action(
+        self,
+        state: RLState,
+        epsilon: float = 0.1,
+    ) -> DecisionType:
+        """Select an action using epsilon-greedy exploration."""
+        if (
+            isinstance(epsilon, bool)
+            or not isinstance(epsilon, (int, float))
+            or not isfinite(epsilon)
+            or not 0 <= epsilon <= 1
+        ):
+            raise ValueError("Epsilon must be between 0 and 1.")
+
+        available_actions = self.available_actions(state)
+
+        # Explore: choose a random available action.
+        if self.rng.random() < epsilon:
+            return self.rng.choice(available_actions)
+
+        # Exploit: choose an action with the highest Q-value.
+        action_values = self.q_table.get_values(state)
+
+        highest_value = max(
+            action_values[action]
+            for action in available_actions
+        )
+
+        best_actions = [
+            action
+            for action in available_actions
+            if action_values[action] == highest_value
+        ]
+
+        return self.rng.choice(best_actions)
+
+    def update(self, experience: Experience) -> float:
+        """Update and return the Q-value for an observed experience."""
+        if not isinstance(experience, Experience):
+            raise ValueError("Experience must be an Experience instance.")
+
+        current_actions = self.available_actions(experience.state)
+
+        if experience.action not in current_actions:
+            raise ValueError("The recorded action is unavailable in its state.")
+
+        old_value = self.q_table.get_value(
+            experience.state,
+            experience.action,
+        )
+
+        future_value = 0.0
+
+        if not experience.terminated:
+            next_actions = self.available_actions(experience.next_state)
+
+            future_value = max(
+                self.q_table.get_value(experience.next_state, action)
+                for action in next_actions
+            )
+
+        target = (
+            experience.reward
+            + self.discount_factor * future_value
+        )
+
+        updated_value = old_value + self.learning_rate * (
+            target - old_value
+        )
+
+        self.q_table.set_value(
+            experience.state,
+            experience.action,
+            updated_value,
+        )
+
+        return updated_value
+
+
+@dataclass
+class EpsilonScheduler:
+    """Gradually reduce exploration during training."""
+
+    initial_epsilon: float = 1.0
+    minimum_epsilon: float = 0.05
+    decay_rate: float = 0.99
+    current_epsilon: float = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Validate exploration settings."""
+        values = (
+            self.initial_epsilon,
+            self.minimum_epsilon,
+            self.decay_rate,
+        )
+
+        for value in values:
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not isfinite(value)
+            ):
+                raise ValueError("Epsilon settings must be finite numbers.")
+
+        if not 0 <= self.minimum_epsilon <= self.initial_epsilon <= 1:
+            raise ValueError(
+                "Epsilon values must satisfy 0 <= minimum <= initial <= 1."
+            )
+
+        if not 0 < self.decay_rate < 1:
+            raise ValueError("Decay rate must be between 0 and 1.")
+
+        self.initial_epsilon = float(self.initial_epsilon)
+        self.minimum_epsilon = float(self.minimum_epsilon)
+        self.decay_rate = float(self.decay_rate)
+
+        self.current_epsilon = self.initial_epsilon
+
+    def decay(self) -> float:
+        """Reduce epsilon without crossing its minimum value."""
+        self.current_epsilon = max(
+            self.minimum_epsilon,
+            self.current_epsilon * self.decay_rate,
+        )
+
+        return self.current_epsilon
