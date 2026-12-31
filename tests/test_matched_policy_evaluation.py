@@ -143,8 +143,15 @@ def test_matched_evaluation_records_action_counts_and_checkpoint_hashes(
 
     report = run_small_evaluation(imitation_path, q_paths)
 
-    assert len(report["checkpoint_manifest"]["imitation_xavier_seed_42"]["sha256"]) == 64
-    assert len(report["checkpoint_manifest"]["q_learning_seed_42"]["sha256"]) == 64
+    imitation_hash = report["checkpoint_manifest"][
+        "imitation_xavier_seed_42"
+    ]["sha256"]
+    q_learning_hash = report["checkpoint_manifest"][
+        "q_learning_seed_42"
+    ]["sha256"]
+
+    assert len(imitation_hash) == 64
+    assert len(q_learning_hash) == 64
 
     for result in report["policies"].values():
         for episode in result["episodes"]:
