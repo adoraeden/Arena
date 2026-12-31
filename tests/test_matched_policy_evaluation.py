@@ -135,6 +135,8 @@ def test_matched_evaluation_keeps_learned_policies_unchanged(tmp_path):
             "checkpoint_file_unchanged": True,
         }
 
+    assert report["q_learning_across_checkpoints"]["checkpoint_count"] == 2
+
 
 def test_matched_evaluation_records_action_counts_and_checkpoint_hashes(
     tmp_path,
@@ -168,6 +170,29 @@ def test_matched_evaluation_is_reproducible(tmp_path):
 
     assert first["scenario_bank"] == second["scenario_bank"]
     assert first["policies"] == second["policies"]
+
+
+def test_evaluation_does_not_mutate_the_shared_starting_scenario():
+    from arena.experiments.matched_policy_evaluation import _evaluate_episode
+
+    scenario = create_reference_scenario_bank(
+        scenario_seeds=(31027,),
+        episodes_per_seed=1,
+        resources_per_episode=1,
+    )[0]
+    initial_agent_position = scenario.agents[0].position
+    initial_resource_quantity = scenario.resources[0].quantity
+
+    _evaluate_episode(
+        scenario=scenario,
+        genome=None,
+        learner=None,
+        episode_steps=5,
+        fixed_delta_time=1.0 / 60.0,
+    )
+
+    assert scenario.agents[0].position == initial_agent_position
+    assert scenario.resources[0].quantity == initial_resource_quantity
 
 
 def test_matched_evaluation_rejects_missing_checkpoint(tmp_path):
