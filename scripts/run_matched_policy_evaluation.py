@@ -1,8 +1,9 @@
 import json
 import subprocess
-from pathlib import Path
-from platform import platform as platform_description, python_version
 import sys
+from pathlib import Path
+from platform import platform as platform_description
+from platform import python_version
 
 import numpy as np
 
