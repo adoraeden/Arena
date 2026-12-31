@@ -1,5 +1,10 @@
 # ARENA Research Roadmap
 
+## Current research progress
+- Current research stage: **R1 — Define Reference Environment and Evaluation Protocol** (in progress).
+- The initial source-backed environment contract is recorded in [`REFERENCE_ENVIRONMENT.md`](REFERENCE_ENVIRONMENT.md).
+- M87 established Q-table persistence and frozen-policy evaluation for tabular Q-learning. R1 remains open while the reference protocol, comparison scope, seed/episode plan, and artefact provenance are finalized.
+
 ## 1. Research direction
 The current working umbrella is **adaptive decision-making under changing environmental conditions**. This is a provisional organising direction, not a claim of novelty or a commitment to a real-world application. The initial setting is ARENA's existing abstract resource-foraging environment.
 
@@ -13,7 +18,7 @@ The current working umbrella is **adaptive decision-making under changing enviro
 ## 3. Strategy
 Start with capabilities already implemented. Do not add algorithms simply to make the roadmap look more advanced.
 
-First establish whether existing policies can be compared fairly and whether evaluation can be reproduced. Candidates include the rule-based policy, fixed imitation policy evaluated in M83, tabular Q-learning from M84–M86, and evolutionary/neuroevolutionary controllers where checkpoint and evaluation support can be verified.
+First establish whether existing policies can be compared fairly and whether evaluation can be reproduced. Candidates include the rule-based policy, fixed imitation policy evaluated in M83, tabular Q-learning from M84–M87, and evolutionary/neuroevolutionary controllers where checkpoint and evaluation support can be verified.
 
 Do not assume these methods have equivalent training exposure, checkpoint support, or evaluation maturity. Audit before comparison.
 
@@ -43,7 +48,7 @@ Before running the investigation, verify policies can be loaded/frozen, environm
 - Record observations, actions, reward, resource rules, lifecycle rules, and episode boundaries.
 - Match scenarios across policies where possible.
 - Separate training and evaluation.
-- Freeze policies during evaluation unless online adaptation is the subject.
+- Freeze policies during evaluation unless online learning/adaptation is the subject.
 - Use multiple seeds and report variability.
 - Record episodes and unit of analysis.
 - Choose metrics based on the question.
