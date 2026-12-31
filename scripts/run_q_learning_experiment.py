@@ -7,6 +7,7 @@ from arena.experiments.q_learning_experiment import (
     QLearningTrainingEpisode,
     train_q_learning,
 )
+from arena.intelligence.checkpoint import save_q_learning_checkpoint
 from arena.intelligence.reinforcement_learning import (
     EpsilonScheduler,
     QLearning,
@@ -14,9 +15,11 @@ from arena.intelligence.reinforcement_learning import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-RESULTS_DIR = (
-    PROJECT_ROOT / "results" / "q_learning_training"
-)
+RESULTS_DIR = PROJECT_ROOT / "results" / "q_learning_training"
+
+CHECKPOINTS_DIR = PROJECT_ROOT / "checkpoints" / "q_learning"
+
+CHECKPOINT_RUN_DIR = RESULTS_DIR / "m87_checkpoint_run"
 
 SEEDS = (42, 123, 7, 99, 2026)
 
@@ -84,7 +87,7 @@ def summarize_episodes(episodes: list[dict]) -> dict:
 
 
 def run_training_seed(seed: int) -> dict:
-    """Train an independent Q-learning agent for one random seed."""
+    """Train and checkpoint an independent Q-learning agent."""
     learner = QLearning(seed=seed)
 
     scheduler = EpsilonScheduler(
@@ -97,6 +100,25 @@ def run_training_seed(seed: int) -> dict:
         epsilon_scheduler=scheduler,
         **CONFIGURATION,
     )
+
+    # Save the Q-table learned during this training run.
+    checkpoint_path = (
+        CHECKPOINTS_DIR / f"m87_q_learning_seed_{seed}.json"
+    )
+
+    save_q_learning_checkpoint(
+        learner=learner,
+        path=checkpoint_path,
+        metadata={
+            "experiment": "M87 - Q-learning checkpoint persistence",
+            "training_seed": seed,
+            "episodes_completed": len(training_episodes),
+            "configuration": CONFIGURATION,
+            "epsilon_configuration": EPSILON_CONFIGURATION,
+        },
+    )
+
+    print(f"Q-learning checkpoint saved: {checkpoint_path}")
 
     episode_records = [
         serialize_episode(episode)
@@ -121,21 +143,21 @@ def save_json(report: dict, path: Path) -> None:
 
 
 def main() -> None:
-    """Run independent Q-learning training experiments."""
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    """Run multi-seed Q-learning training with checkpoint persistence."""
+    CHECKPOINT_RUN_DIR.mkdir(parents=True, exist_ok=True)
 
     all_runs = []
 
     for seed in SEEDS:
         print("\n" + "=" * 55)
-        print(f"RUNNING M86 Q-LEARNING TRAINING — SEED {seed}")
+        print(f"RUNNING M87 Q-LEARNING TRAINING — SEED {seed}")
         print("=" * 55)
 
         report = run_training_seed(seed)
 
         report_path = (
-            RESULTS_DIR
-            / f"m86_q_learning_training_seed_{seed}.json"
+            CHECKPOINT_RUN_DIR
+            / f"m87_q_learning_training_seed_{seed}.json"
         )
 
         save_json(report, report_path)
@@ -166,7 +188,8 @@ def main() -> None:
 
     aggregate_report = {
         "experiment": (
-            "M86 - Multi-Seed Tabular Q-Learning Training"
+            "M87 - Multi-Seed Tabular Q-Learning "
+            "Training with Checkpoint Persistence"
         ),
         "seeds": list(SEEDS),
         "seed_count": len(SEEDS),
@@ -179,13 +202,13 @@ def main() -> None:
     }
 
     aggregate_path = (
-        RESULTS_DIR / "m86_q_learning_training_summary.json"
+        CHECKPOINT_RUN_DIR / "m87_q_learning_training_summary.json"
     )
 
     save_json(aggregate_report, aggregate_path)
 
     print("\n" + "=" * 55)
-    print("M86 Q-LEARNING TRAINING COMPLETE")
+    print("M87 Q-LEARNING TRAINING COMPLETE")
     print("=" * 55)
     print(f"Seeds tested: {SEEDS}")
     print(
