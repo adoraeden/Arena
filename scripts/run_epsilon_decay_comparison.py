@@ -127,12 +127,6 @@ def summarize_training(episodes: list[dict]) -> dict:
             float(item["agent_survived"]) for item in episodes
         ),
         "final_episode_epsilon": episodes[-1]["epsilon"],
-        "epsilon_after_final_decay": max(
-            EPSILON_CONFIGURATION["minimum_epsilon"],
-            EPSILON_CONFIGURATION["initial_epsilon"]
-            * (episodes[-1]["epsilon"] / EPSILON_CONFIGURATION["initial_epsilon"])
-            * 1.0,
-        ),
     }
 
 
