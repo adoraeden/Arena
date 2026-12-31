@@ -160,6 +160,9 @@ def test_matched_evaluation_records_action_counts_and_checkpoint_hashes(
             assert sum(episode["action_counts"].values()) == (
                 episode["steps_completed"]
             )
+            assert sum(episode["action_proportions"].values()) == pytest.approx(
+                1.0
+            )
 
 
 def test_matched_evaluation_is_reproducible(tmp_path):
