@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import fmean, median, stdev
 from typing import Any
@@ -234,7 +234,6 @@ def _summarize_episodes(episodes: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _evaluate_episode(
     scenario: EvaluationScenario,
-    policy_type: str,
     genome: NeuralNetworkGenome | None,
     learner: QLearning | None,
     episode_steps: int,
@@ -461,7 +460,6 @@ def evaluate_matched_policies(
         episodes = [
             _evaluate_episode(
                 scenario=scenario,
-                policy_type=definition["policy_type"],
                 genome=definition["genome"],
                 learner=definition["learner"],
                 episode_steps=episode_steps,
