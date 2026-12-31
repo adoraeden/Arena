@@ -12,7 +12,8 @@ This is an index of known experiment evidence, not a replacement for detailed ru
 | M83 | In-simulation imitation-policy evaluation | Fixed Xavier 11–16–4 checkpoint vs rule-based teacher; five seed groups, ten episodes per seed per policy, five agents/three resources, ten-second episodes | Short horizon/small seed count; not universal superiority or unseen-family generalisation |
 | M84 | RL transition model | Transition/reward model defined | Definition alone does not establish effective learning |
 | M85 | Tabular Q-learning | Q-table and epsilon-greedy exploration implemented | Implementation milestone; performance needs evaluation beyond training traces |
-| M86 | Q-learning in fixed-step episodes | Five seeds × 100 episodes, one learning agent, three resources, 600 steps, dt 1/60; JSON outputs written locally | Training is not frozen-policy held-out evaluation; generated JSON ignored by Git |
+| M86 | Q-learning in fixed-step episodes | Five seeds × 100 episodes, one learning agent, three resources, 600 steps, dt 1/60; training JSON outputs written locally | Training is not frozen-policy evaluation; generated JSON ignored by Git |
+| M87 | Q-table persistence and frozen-policy evaluation | Five versioned Q-table checkpoints; five-seed training rerun; 50 frozen evaluation episodes on matched seeded scenarios; per-seed metrics, action counts and integrity checks | Small evaluation set; scenarios use the same generator family; results vary substantially by training seed |
 
 ## M81 reported result
 For the five tested seeds, learning rate 0.1 had the lowest mean evaluation loss (0.000079) among the four tested rates. This applies to the specified 2–16–1 supervised task and selected seeds, not universally.
@@ -34,14 +35,93 @@ The checked-in runner `scripts/run_q_learning_experiment.py` specifies:
 - fixed timestep: 1/60 second;
 - epsilon schedule: initial 1.0, minimum 0.05, decay 0.99.
 
-It writes per-seed JSON reports and an aggregate JSON summary under `results/q_learning_training/`. The current `.gitignore` excludes generated result files. Exact aggregate numbers are not reproduced here because the tracked repository does not contain those generated JSON outputs. Do not infer or invent them.
+It writes per-seed JSON reports and an aggregate JSON summary under `results/q_learning_training/`. The current `.gitignore` excludes generated result files. Exact aggregate numbers for the original M86 run are not reproduced here because those generated outputs are not tracked. Do not infer or invent them.
+
+## M87 — Q-table persistence and frozen-policy evaluation
+
+### Question
+Can a trained tabular Q-learning agent be saved, restored, and evaluated as a fixed policy without further learning or modification of its learned Q-table?
+
+### Training and checkpoint creation
+The M87 runner repeated the five-seed Q-learning training configuration and saved one JSON Q-table checkpoint per seed.
+
+Configuration:
+- Training seeds: 42, 123, 7, 99, 2026.
+- Episodes: 100 per seed (500 total).
+- One learning agent and three resources per episode.
+- 600 simulation steps per episode.
+- Fixed timestep: 1/60 second (10 simulated seconds).
+- Epsilon: initial 1.0, minimum 0.05, decay rate 0.99.
+- Each seed used a fresh learner and Q-table; its Q-table was carried across that seed's 100 episodes.
+
+Reported training means:
+
+| Training seed | Mean resources per episode | Mean reward per episode | Survival rate |
+|---:|---:|---:|---:|
+| 42 | 15.5133 | 25.5133 | 100% |
+| 123 | 19.8250 | 29.8250 | 100% |
+| 7 | 21.7000 | 31.7000 | 100% |
+| 99 | 20.3850 | 30.3850 | 100% |
+| 2026 | 20.0567 | 30.0567 | 100% |
+
+The mean of the five seed-level resource averages was 19.496 resources per episode (sample standard deviation approximately 2.34 across the five seed-level means). These are training-period measurements, not frozen-policy evaluation results.
+
+Checkpoint files were written to `checkpoints/q_learning/m87_q_learning_seed_{seed}.json`. Training reports were written under `results/q_learning_training/m87_checkpoint_run/`.
+
+### Frozen-policy evaluation design
+- Loaded each of the five saved Q-table checkpoints.
+- Evaluated each checkpoint for 10 episodes (50 evaluation episodes total).
+- Used one agent, three resources, 600 steps, and fixed dt 1/60 second per episode.
+- Used evaluation scenario seed 2027 for every checkpoint so each policy received the same generated starting scenarios.
+- Selected actions greedily from the learned Q-values, with deterministic tie-breaking.
+- Did not perform Q-learning updates or exploration during evaluation.
+- Recorded resource collection, reward, survival, energy, action counts, and encountered-state coverage.
+- Checked that each Q-table and learner RNG state were unchanged by evaluation.
+
+### Frozen evaluation results
+
+| Training seed | Mean resources per episode | Mean reward per episode | Survival rate |
+|---:|---:|---:|---:|
+| 42 | 0.0000 | 10.0000 | 100% |
+| 123 | 0.0000 | 10.0000 | 100% |
+| 7 | 35.9000 | 45.9000 | 100% |
+| 99 | 9.3833 | 19.3833 | 100% |
+| 2026 | 13.3167 | 23.3167 | 100% |
+
+The mean of the five seed-level evaluation resource averages was 11.72 resources per episode. Every policy survived all ten-second evaluation episodes.
+
+### Observations
+- Evaluation performance varied substantially across the five independently trained policies.
+- Seed 7 selected SEEK_RESOURCE on all 6,000 evaluation steps and had the highest mean resource collection.
+- Seed 123 selected IDLE on 5,713 of 6,000 steps (about 95.2%) and collected no resources.
+- Seed 42 selected IDLE on 4,454 of 6,000 steps (about 74.2%) and collected no resources.
+- Seed 99 selected IDLE on 3,883 of 6,000 steps (about 64.7%).
+- Seed 2026 selected SEEK_RESOURCE on 3,447 steps and IDLE on 2,553 steps.
+- AVOID_AGENT was unavailable in this single-agent evaluation configuration.
+- Each saved checkpoint contained four encountered state entries (16 state-action values). The evaluator reported zero previously unseen states encountered. This does not mean the policy covered the full theoretical 36-state space.
+- For Seeds 42 and 123, the mean reward was 10 despite zero resource collection. The reward calculation includes survival-time reward, so surviving the full ten-second episode can produce reward without collecting resources.
+
+### Interpretation and limitations
+These observations show that the five trained policies developed different action preferences and had inconsistent resource-acquisition performance when evaluated greedily. Training-period resource averages did not by themselves establish frozen-policy performance.
+
+The evaluation used new seeded random scenarios from the same scenario-generation function used in training. It did not test entirely unseen scenario families or controlled environmental disturbances. The evaluation also used a short ten-second horizon, one agent, three resources, five training seeds, and ten episodes per policy. The results do not establish general Q-learning performance, robust generalisation, or superiority over other policy types.
+
+The Q-table and learner RNG integrity checks passed for all five evaluations. The local full test suite and Ruff checks passed, and the GitHub Actions quality-check workflow for PR #2 completed successfully.
+
+### M87 output locations
+- Checkpoints: `checkpoints/q_learning/`
+- Training reports: `results/q_learning_training/m87_checkpoint_run/`
+- Frozen evaluation reports: `results/q_learning_policy_evaluation/m87_frozen_evaluation/`
+
+Generated checkpoints and JSON reports are excluded by the repository's current `.gitignore` rules and were not committed. The summary measurements above are recorded here; the local raw episode reports remain the detailed run evidence.
 
 ## Next evidence priorities
-1. Reproduce existing baseline runs from the current code revision where feasible.
-2. Verify which policy checkpoints can be loaded and frozen for evaluation.
-3. Define the reference environment and evaluation protocol.
-4. Design held-out evaluation for tabular Q-learning rather than relying only on training reward.
-5. Compare policies under matched conditions and repeated seeds.
-6. Trace each reported result to its configuration and code revision.
+1. Define and document the reference environment and evaluation protocol.
+2. Reproduce existing baseline runs from the current code revision where feasible.
+3. Investigate why Q-learning policies differ in their learned action preferences, especially the preference for IDLE.
+4. Examine the reward design and whether it incentivises the intended resource-acquisition behaviour.
+5. Design held-out evaluation for tabular Q-learning, including controlled scenario variations.
+6. Compare policies under matched conditions and repeated seeds.
+7. Trace each reported result to its configuration and code revision.
 
 Add rows only when an experiment has a defined question/design and identifiable execution record. Distinguish planned experiments from completed ones.

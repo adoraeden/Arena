@@ -3,11 +3,11 @@
 This preserves the existing P1–P12 engineering sequence. The roadmap is not restarted, renumbered, or replaced by research workstreams.
 
 ## Current position
-- Latest recorded milestone: **M86 — Integrate Tabular Q-Learning with Fixed-Step Simulation Episodes**.
+- Latest recorded milestone: **M87 — Persist and Evaluate Tabular Q-Learning Policies**.
 - Current phase: **P8 — Neural Networks and Learning Systems**.
 - P1–P7 are complete according to the existing milestone history.
 - P8 is in progress.
-- The next milestone is deliberately **not assigned**. It follows inspection of implementation, tests, experimental baseline, and research priorities.
+- The next engineering milestone is deliberately **not assigned**. It follows inspection of implementation, tests, experimental baseline, and research priorities.
 
 ## Phase status
 | Phase | Focus | Status |
@@ -19,7 +19,7 @@ This preserves the existing P1–P12 engineering sequence. The roadmap is not re
 | P5 | Artificial-Life Lifecycle | Complete through M50 |
 | P6 | Evolutionary Foundations | Complete through M57 |
 | P7 | Neuroevolution | Complete through M67 |
-| P8 | Neural Networks and Learning Systems | In progress; latest M86 |
+| P8 | Neural Networks and Learning Systems | In progress; latest M87 |
 | P9 | Multi-Agent Intelligence | Planned |
 | P10 | Swarm Intelligence | Planned |
 | P11 | Advanced Artificial-Life Environments | Planned |
@@ -48,7 +48,7 @@ Added generation fitness evaluation, ranked and tournament selection, selection/
 ### P7 — Neuroevolution (M58–M67)
 Connected evolutionary mechanisms to neural controllers through genome encoding/decoding, seeded parameter mutation, and neural-network policy integration. The implemented genome represents parameters for a fixed architecture; this is not topology evolution.
 
-### P8 — Neural Networks and Learning Systems (M68–M86)
+### P8 — Neural Networks and Learning Systems (M68–M87)
 
 P8 now includes supervised learning, imitation learning, and tabular reinforcement learning.
 
@@ -61,15 +61,18 @@ P8 now includes supervised learning, imitation learning, and tabular reinforceme
 
 M83 is limited to tested short-horizon matched scenarios and five seed groups. It does not establish broad generalisation or universal neural-policy superiority.
 
-#### P8B — Reinforcement-learning foundations (M84–M86)
+#### P8B — Reinforcement-learning foundations (M84–M87)
 - M84: define the reinforcement-learning transition model.
 - M85: implement tabular Q-learning and epsilon-greedy exploration.
 - M86: integrate tabular Q-learning with fixed-step simulation episodes.
+- M87: add versioned JSON persistence for learned Q-tables, restore trained learners, implement read-only Q-table lookup and deterministic greedy action selection, and evaluate frozen policies without further learning.
 
-The current implementation is **tabular Q-learning**, not DQN. M86's runner configures five seeds, 100 episodes per seed, one learning agent, three resources, 600 steps per episode, and fixed dt 1/60 second. Training records are not held-out evaluation of a frozen policy.
+The current implementation is **tabular Q-learning**, not DQN. The M86/M87 training configuration uses five seeds, 100 episodes per seed, one learning agent, three resources, 600 steps per episode, and fixed dt 1/60 second. M87 adds saved checkpoints and a separate frozen-policy evaluation; training records and frozen evaluation results are distinct evidence.
+
+M87's frozen evaluation ran ten episodes for each of the five saved policies using the same seeded scenario set. All policies survived the ten-second episodes, but resource collection varied substantially by training seed. The evaluation confirmed that neither the Q-tables nor the learner random-number-generator states changed. These results are preliminary and do not establish generalisation to unseen scenario families or robustness to environmental disturbances.
 
 #### Remaining P8 possibilities
-Recurrent networks (RNN/LSTM/GRU), attention/Transformers, and world models have been possible future tracks. They are not current implementation claims or automatic next steps. DQN is not implemented by the M86 tabular Q-learning work. Any continuation must be justified by learning objectives and research requirements.
+Recurrent networks (RNN/LSTM/GRU), attention/Transformers, and world models have been possible future tracks. They are not current implementation claims or automatic next steps. DQN is not implemented by the tabular Q-learning work. Any continuation must be justified by learning objectives and research requirements.
 
 ### P9 — Multi-Agent Intelligence
 Planned investigation of interactions between multiple decision-making agents, including competition and cooperation where justified.
