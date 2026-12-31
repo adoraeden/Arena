@@ -217,6 +217,12 @@ def _summarize_episodes(episodes: list[dict[str, Any]]) -> dict[str, Any]:
         for action in DecisionType
     }
 
+    total_steps = sum(action_counts.values())
+    action_proportions = {
+        action: count / total_steps if total_steps else 0.0
+        for action, count in action_counts.items()
+    }
+
     return {
         "episode_count": len(episodes),
         "mean_resources_collected": fmean(resource_values),
@@ -239,6 +245,7 @@ def _summarize_episodes(episodes: list[dict[str, Any]]) -> dict[str, Any]:
             float(episode["final_energy"]) for episode in episodes
         ),
         "total_action_counts": action_counts,
+        "action_proportions": action_proportions,
     }
 
 
@@ -329,6 +336,10 @@ def _evaluate_episode(
         "final_energy": agent.energy,
         "agent_survived": agent.alive,
         "action_counts": action_counts,
+        "action_proportions": {
+            action: count / steps_completed if steps_completed else 0.0
+            for action, count in action_counts.items()
+        },
     }
 
     if learner is not None:
