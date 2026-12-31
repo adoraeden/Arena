@@ -117,8 +117,12 @@ def _scenario_fingerprint(
                 "position": [agent.position.x, agent.position.y],
                 "velocity": [agent.velocity.x, agent.velocity.y],
                 "radius": agent.radius,
+                "resources_collected": agent.resources_collected,
                 "energy": agent.energy,
                 "max_energy": agent.max_energy,
+                "alive": agent.alive,
+                "survival_time": agent.survival_time,
+                "age": agent.age,
                 "max_lifespan": agent.max_lifespan,
             }
             for agent in agents
@@ -130,6 +134,11 @@ def _scenario_fingerprint(
                 "radius": resource.radius,
                 "max_quantity": resource.max_quantity,
                 "regeneration_rate": resource.regeneration_rate,
+                "time_since_depletion": resource.time_since_depletion,
+                "regeneration_elapsed": resource.regeneration_elapsed,
+                "last_regeneration_duration": (
+                    resource.last_regeneration_duration
+                ),
             }
             for resource in resources
         ],
