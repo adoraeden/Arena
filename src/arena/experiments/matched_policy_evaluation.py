@@ -4,6 +4,7 @@ import hashlib
 import json
 from collections import defaultdict
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 from statistics import fmean, median, stdev
 from typing import Any
@@ -344,7 +345,10 @@ def evaluate_matched_policies(
     fixed_delta_time: float = 1.0 / 60.0,
     run_provenance: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Evaluate rule-based, imitation, and frozen Q-learning policies on matched scenarios."""
+    """Evaluate frozen rule-based, imitation, and Q-learning policies.
+
+    Every policy receives an independent copy of each shared starting scenario.
+    """
     if (
         isinstance(episode_steps, bool)
         or not isinstance(episode_steps, int)
@@ -355,6 +359,7 @@ def evaluate_matched_policies(
     if (
         isinstance(fixed_delta_time, bool)
         or not isinstance(fixed_delta_time, (int, float))
+        or not isfinite(fixed_delta_time)
         or fixed_delta_time <= 0
     ):
         raise ValueError("Fixed delta time must be positive.")
@@ -576,6 +581,26 @@ def evaluate_matched_policies(
         },
     }
 
+    q_learning_means = [
+        policy_results[f"q_learning_seed_{seed}"]["summary"][
+            "mean_resources_collected"
+        ]
+        for seed in sorted(loaded_learners)
+    ]
+    q_learning_checkpoint_summary = {
+        "checkpoint_count": len(q_learning_means),
+        "mean_of_checkpoint_means": fmean(q_learning_means),
+        "sample_std_of_checkpoint_means": (
+            stdev(q_learning_means) if len(q_learning_means) > 1 else 0.0
+        ),
+        "checkpoint_means": {
+            str(seed): policy_results[f"q_learning_seed_{seed}"]["summary"][
+                "mean_resources_collected"
+            ]
+            for seed in sorted(loaded_learners)
+        },
+    }
+
     return {
         "experiment": "R1 - Matched Frozen Policy Reference Evaluation",
         "protocol": "docs/BASELINE_EVALUATION_PROTOCOL.md",
@@ -608,6 +633,7 @@ def evaluate_matched_policies(
         ],
         "checkpoint_manifest": checkpoint_manifest,
         "integrity": integrity,
+        "q_learning_across_checkpoints": q_learning_checkpoint_summary,
         "run_provenance": run_provenance or {},
         "policies": policy_results,
     }
