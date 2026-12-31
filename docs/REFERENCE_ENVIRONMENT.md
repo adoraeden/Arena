@@ -58,7 +58,11 @@ The simulation regenerates existing resources before processing agent movement a
 
 ### Dynamic spawning
 
-The general `ResourceSpawner` can create additional resources on a timer. The M86 and M87 Q-learning training/evaluation setup explicitly sets `max_active_resources=0`, so no additional resources are spawned during those episodes. The three initially generated resources remain the scenario's resource population; their quantities can still regenerate.
+The general `ResourceSpawner` can create additional resources on a timer. Its default configuration uses a 5-second spawn interval, two resources per spawn, and a maximum of ten active resources.
+
+The M83 imitation-policy evaluator does not pass an explicit `ResourceSpawner` to `Simulation`, so it uses this default spawning behaviour. Its three generated resources are initial resources, not a fixed total resource count; both compared policies receive matched initial scenarios and the same episode seed for the spawner.
+
+The M86 and M87 Q-learning training/evaluation setup explicitly sets `max_active_resources=0`, so no additional resources are spawned during those episodes. The three initially generated resources remain the scenario's resource population; their quantities can still regenerate.
 
 ## 5. Agent observations
 
