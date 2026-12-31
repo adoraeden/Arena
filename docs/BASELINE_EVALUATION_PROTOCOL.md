@@ -29,12 +29,13 @@ Reproduce the checked-in M83 runner configuration:
 | Episodes per scenario seed | 10 |
 | Total episodes per policy | 50 |
 | Agents per episode | 5 |
-| Resources per episode | 3 |
+| Initial resources per episode | 3 |
+| Resource spawning | Default spawner enabled: 5-second interval, 2 resources per spawn, maximum 10 active resources |
 | Episode duration | 10 seconds |
 | Fixed timestep | 1/60 second |
 | Policies | Rule-based teacher and fixed Xavier imitation checkpoint |
 
-The two policies receive independent copies of the same initial scenario within each episode. The imitation checkpoint is the 11–16–4 Xavier checkpoint used by M83.
+The M83 evaluator constructs Simulation without an explicit ResourceSpawner, so the engine creates its default spawner. The two policies receive independent copies of the same initial scenario and use the same episode seed, so their spawner configuration and seeded spawn process are matched within each episode. The imitation checkpoint is the 11–16–4 Xavier checkpoint used by M83. This differs from M87, which explicitly disables dynamic spawning.
 
 ### M87 — Frozen tabular Q-learning policies
 
