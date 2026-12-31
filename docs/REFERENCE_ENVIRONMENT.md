@@ -264,11 +264,13 @@ Relevant tests:
 
 ## 14. R1 exit work still required
 
-This is the source-backed reference contract for the current Q-learning baseline. Before treating R1 as complete, the research protocol should still:
-1. Confirm that the chosen reference configuration is the one intended for the next baseline reproduction.
-2. Specify which policy checkpoints and baselines are eligible for comparison, and record differences in their training exposure.
-3. Decide how many independent evaluation scenario seeds and episodes are needed.
-4. Define whether a future robustness test uses held-out variations of the existing scenario family or genuinely new scenario families.
-5. Preserve raw episode outputs and connect them to code revision, configuration and checkpoint provenance.
+The source-backed environment contract is now paired with [BASELINE_EVALUATION_PROTOCOL.md](BASELINE_EVALUATION_PROTOCOL.md), which defines historical baseline reproduction and a proposed matched policy comparison.
 
-R1 does not require changing the simulation engine. Any engineering change should be motivated by a specific gap found while preparing a credible experiment.
+Before treating R1 as complete:
+1. Verify the required rule-based, imitation, and Q-learning checkpoints are present and record their provenance.
+2. Implement a common evaluator that loads the eligible frozen policies and runs the shared 50-scenario bank defined by the protocol.
+3. Add tests for identical starting scenarios, independent simulation copies, frozen policy state, and artifact integrity.
+4. Verify that raw per-episode records and reproducible aggregate reports are saved with code revision, configuration, scenario IDs, and checkpoint hashes.
+5. Review the resulting runner and tests against the reference contract and protocol.
+
+R1 does not require changing the simulation engine unless the common evaluation work exposes a specific, evidence-backed requirement.
