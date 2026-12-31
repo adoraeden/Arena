@@ -146,7 +146,9 @@ def main() -> None:
         print(f"Q-learning seed {seed}: {checks}")
 
     print(f"\nFull report: {RESULTS_DIR / 'r1_matched_policy_evaluation.json'}")
-    print("Evaluation completed. Review the raw episode records before interpreting results.")
+    print(
+        "Evaluation completed. Review raw episode records before interpreting results."
+    )
 
 
 if __name__ == "__main__":
