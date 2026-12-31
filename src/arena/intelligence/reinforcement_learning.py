@@ -312,12 +312,33 @@ class QTable:
 
         self._get_row(state)[action] = float(value)
 
+
     def get_values(self, state: RLState) -> dict[DecisionType, float]:
         """Return a copy of all action values for a state."""
         return self._get_row(state).copy()
 
+    def peek_values(self, state: RLState) -> dict[DecisionType, float]:
+        """Read action values without creating or modifying a state."""
+        if not isinstance(state, RLState):
+            raise ValueError("State must be an RLState.")
 
+        values = self._values.get(state)
 
+        if values is None:
+            return {
+                action: self.initial_value
+                for action in DecisionType
+            }
+
+        return values.copy()
+
+    def get_entries(self) -> dict[RLState, dict[DecisionType, float]]:
+        """Return a copy of all stored state-action values."""
+        return {
+            state: values.copy()
+            for state, values in self._values.items()
+        }
+  
 @dataclass
 class QLearning:
     """Learn action values using tabular Q-learning."""
@@ -415,6 +436,23 @@ class QLearning:
         ]
 
         return self.rng.choice(best_actions)
+
+    def select_greedy_action(self, state: RLState) -> DecisionType:
+        """Select the highest-valued available action without exploration."""
+        available_actions = self.available_actions(state)
+        values = self.q_table.peek_values(state)
+
+        highest_value = max(
+            values[action]
+            for action in available_actions
+        )
+
+        # Resolve ties consistently using the available-action order.
+        return next(
+            action
+            for action in available_actions
+            if values[action] == highest_value
+        )
 
     def update(self, experience: Experience) -> float:
         """Update and return the Q-value for an observed experience."""

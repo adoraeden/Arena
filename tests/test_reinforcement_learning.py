@@ -428,7 +428,59 @@ def test_q_table_rejects_invalid_initial_value():
     with pytest.raises(ValueError):
         QTable(initial_value=float("inf"))
 
+def test_q_table_peek_values_does_not_create_new_state():
+    q_table = QTable(initial_value=0.25)
+    state = make_rl_state()
 
+    values = q_table.peek_values(state)
+
+    assert len(values) == len(DecisionType)
+    assert all(value == 0.25 for value in values.values())
+    assert q_table.get_entries() == {}
+
+def test_greedy_selection_chooses_highest_valued_action():
+    state = make_rl_state()
+    q_table = QTable()
+
+    q_table.set_value(state, DecisionType.SEEK_RESOURCE, 8.0)
+    q_table.set_value(state, DecisionType.IDLE, 2.0)
+
+    learner = QLearning(q_table=q_table)
+
+    assert (
+        learner.select_greedy_action(state)
+        == DecisionType.SEEK_RESOURCE
+    )
+
+def test_greedy_selection_ignores_unavailable_actions():
+    state = RLState(
+        energy=EnergyLevel.HIGH,
+        resource=ResourceProximity.ABSENT,
+        nearby_agent=False,
+        boundary_danger=False,
+    )
+
+    q_table = QTable()
+    q_table.set_value(state, DecisionType.SEEK_RESOURCE, 100.0)
+    q_table.set_value(state, DecisionType.IDLE, 2.0)
+
+    learner = QLearning(q_table=q_table)
+
+    assert learner.select_greedy_action(state) == DecisionType.IDLE
+
+def test_greedy_selection_does_not_modify_learner_state():
+    state = make_rl_state()
+    learner = QLearning(seed=42)
+
+    original_entries = learner.q_table.get_entries()
+    original_rng_state = learner.rng.getstate()
+
+    for _ in range(10):
+        learner.select_greedy_action(state)
+
+    assert learner.q_table.get_entries() == original_entries
+    assert learner.rng.getstate() == original_rng_state
+    
 def test_q_learning_updates_value_using_reward_and_future_value():
     q_table = QTable()
 
