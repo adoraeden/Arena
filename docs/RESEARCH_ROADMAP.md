@@ -2,8 +2,9 @@
 
 ## Current research progress
 - Current research stage: **R1 — Define Reference Environment and Evaluation Protocol** (in progress).
-- The initial source-backed environment contract is recorded in [`REFERENCE_ENVIRONMENT.md`](REFERENCE_ENVIRONMENT.md).
-- M87 established Q-table persistence and frozen-policy evaluation for tabular Q-learning. R1 remains open while the reference protocol, comparison scope, seed/episode plan, and artefact provenance are finalized.
+- The source-backed environment contract is recorded in [`REFERENCE_ENVIRONMENT.md`](REFERENCE_ENVIRONMENT.md).
+- The baseline reproduction and matched policy evaluation design is recorded in [`BASELINE_EVALUATION_PROTOCOL.md`](BASELINE_EVALUATION_PROTOCOL.md).
+- M87 established Q-table persistence and frozen-policy evaluation for tabular Q-learning. R1 remains in progress until a common evaluator, checkpoint provenance checks, and artifact-integrity tests are implemented and verified.
 
 ## 1. Research direction
 The current working umbrella is **adaptive decision-making under changing environmental conditions**. This is a provisional organising direction, not a claim of novelty or a commitment to a real-world application. The initial setting is ARENA's existing abstract resource-foraging environment.
@@ -18,9 +19,9 @@ The current working umbrella is **adaptive decision-making under changing enviro
 ## 3. Strategy
 Start with capabilities already implemented. Do not add algorithms simply to make the roadmap look more advanced.
 
-First establish whether existing policies can be compared fairly and whether evaluation can be reproduced. Candidates include the rule-based policy, fixed imitation policy evaluated in M83, tabular Q-learning from M84–M87, and evolutionary/neuroevolutionary controllers where checkpoint and evaluation support can be verified.
+First establish whether existing policies can be compared fairly and whether evaluation can be reproduced. The initial eligible candidates are the rule-based policy, the fixed Xavier imitation checkpoint evaluated in M83, and all five tabular Q-learning checkpoints from M87. The written protocol separates exact reproduction of historical M83/M87 setups from a new matched, single-agent comparison.
 
-Do not assume these methods have equivalent training exposure, checkpoint support, or evaluation maturity. Audit before comparison.
+Do not assume these methods have equivalent training exposure, checkpoint support, or evaluation maturity. The class-weighted imitation variant and evolutionary/neuroevolutionary controllers remain excluded until their checkpoint provenance and frozen-evaluation paths are verified.
 
 ## 4. Initial investigation candidate: policy generalisation and robustness
 A promising first investigation is to test how existing policies perform under familiar versus controlled, held-out changes to the resource-foraging environment.
