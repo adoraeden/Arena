@@ -2,6 +2,12 @@
 
 This is an index of known experiment evidence, not a replacement for detailed run outputs. Status and limitations must remain explicit.
 
+## R1 matched-policy evaluation status
+
+The reference environment and evaluation protocol are documented. A common evaluator and runner now support the rule-based policy, the M83 Xavier imitation checkpoint, and all five M87 Q-learning checkpoints on 50 shared single-agent scenarios. The evaluator records per-episode metrics, paired resource differences, checkpoint hashes, and frozen-policy integrity checks. The runner also records the local Python/platform and installed dependency versions.
+
+The implementation and tests have passed GitHub Actions CI (768 tests and Ruff at the verified implementation revision). The local checkpoint files still need to be loaded by the runner, and the complete report has not yet been generated or reviewed. **No new matched-comparison findings are claimed.**
+
 ## Experiment index
 | Milestone | Investigation | Evidence / output | Important limitation |
 |---|---|---|---|
@@ -116,12 +122,12 @@ The Q-table and learner RNG integrity checks passed for all five evaluations. Th
 Generated checkpoints and JSON reports are excluded by the repository's current `.gitignore` rules and were not committed. The summary measurements above are recorded here; the local raw episode reports remain the detailed run evidence.
 
 ## Next evidence priorities
-1. Define and document the reference environment and evaluation protocol.
-2. Reproduce existing baseline runs from the current code revision where feasible.
-3. Investigate why Q-learning policies differ in their learned action preferences, especially the preference for IDLE.
-4. Examine the reward design and whether it incentivises the intended resource-acquisition behaviour.
-5. Design held-out evaluation for tabular Q-learning, including controlled scenario variations.
-6. Compare policies under matched conditions and repeated seeds.
-7. Trace each reported result to its configuration and code revision.
+1. Verify that the local Xavier imitation checkpoint and all five M87 Q-learning checkpoints load successfully, preserving their recorded SHA-256 identities.
+2. Reproduce the historical M83 and M87 baselines where required by the research sequence.
+3. Run and review the new matched comparison: seven frozen policy instances across the same 50 scenarios (350 policy–scenario episodes).
+4. Analyse paired resource differences and variability across scenario seeds and Q-learning training seeds.
+5. Investigate the action preferences and failure modes visible in the verified results.
+6. Design held-out evaluation and controlled environmental variations only after the reference comparison is reproducible.
+7. Trace each reported result to its configuration, code revision, dependency environment, and checkpoint identity.
 
 Add rows only when an experiment has a defined question/design and identifiable execution record. Distinguish planned experiments from completed ones.

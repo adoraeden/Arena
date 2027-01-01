@@ -1,6 +1,6 @@
 # Baseline Reproduction and Matched Policy Evaluation Protocol
 
-**Status:** R1 protocol defined; execution tooling and checkpoint verification remain outstanding.  
+**Status:** R1 protocol defined; the common evaluator, runner, and tests are implemented and CI-verified. Local checkpoint verification and execution remain outstanding.  
 **Scope:** The existing single-agent resource-foraging reference environment and the currently supported rule-based, imitation, and tabular Q-learning policies.  
 **Research question:** How do the currently available frozen decision policies differ in resource acquisition when evaluated on identical starting scenarios in ARENA's reference environment?
 
@@ -179,9 +179,9 @@ A later controlled-variation study should change one environmental factor at a t
 R1 is complete only when:
 
 1. The environment contract and this protocol are reviewed and internally consistent.
-2. The eligible policy checkpoints are present and their provenance can be recorded.
-3. A common evaluator can load all eligible policies and run the same scenario bank.
-4. Tests demonstrate exact scenario matching, independent simulation copies, frozen-policy behaviour, and artifact integrity checks.
-5. The evaluator saves raw episode records and a reproducible aggregate report.
+2. The eligible local policy checkpoints are present, load successfully, and have recorded identities and hashes.
+3. The common evaluator can load the eligible policies and construct the same scenario bank for each policy.
+4. CI tests verify deterministic scenario generation, matched scenario fingerprints, independent scenario handling, frozen-policy integrity, and checkpoint validation.
+5. A local execution produces the expected raw policy–scenario records and aggregate report, and the output is reviewed for completeness.
 
-Until these conditions are met, R1 remains **in progress**. R2 historical baseline reproduction and R3 matched comparison must not be described as completed before their runs and outputs have been verified.
+The evaluator implementation and CI checks are complete. Local checkpoint verification and report generation remain outstanding, so R1 remains **in progress**. R2 historical baseline reproduction and R3 matched comparison must not be described as completed before their respective runs and outputs have been verified.

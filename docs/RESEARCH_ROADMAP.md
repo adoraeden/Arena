@@ -4,7 +4,7 @@
 - Current research stage: **R1 — Define Reference Environment and Evaluation Protocol** (in progress).
 - The source-backed environment contract is recorded in [`REFERENCE_ENVIRONMENT.md`](REFERENCE_ENVIRONMENT.md).
 - The baseline reproduction and matched policy evaluation design is recorded in [`BASELINE_EVALUATION_PROTOCOL.md`](BASELINE_EVALUATION_PROTOCOL.md).
-- M87 established Q-table persistence and frozen-policy evaluation for tabular Q-learning. R1 remains in progress until a common evaluator, checkpoint provenance checks, and artifact-integrity tests are implemented and verified.
+- M87 established Q-table persistence and frozen-policy evaluation for tabular Q-learning. The common matched-policy evaluator, checkpoint validation, and artifact-integrity tests are implemented and CI-verified. R1 remains in progress pending local verification of the six trained checkpoints and review of a complete execution report.
 
 ## 1. Research direction
 The current working umbrella is **adaptive decision-making under changing environmental conditions**. This is a provisional organising direction, not a claim of novelty or a commitment to a real-world application. The initial setting is ARENA's existing abstract resource-foraging environment.

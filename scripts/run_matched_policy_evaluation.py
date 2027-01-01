@@ -1,6 +1,8 @@
 import json
 import subprocess
+import sys
 from pathlib import Path
+from platform import platform as platform_description
 from platform import python_version
 
 import numpy as np
@@ -59,6 +61,31 @@ def read_git_value(*arguments: str) -> str | None:
     return result.stdout.strip()
 
 
+def read_dependency_versions() -> list[dict[str, str]]:
+    """Return installed package names and versions for run provenance."""
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "pip", "list", "--format=json"],
+            cwd=PROJECT_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise RuntimeError(
+            "Unable to record the installed dependency environment."
+        ) from error
+
+    packages = json.loads(result.stdout)
+    return [
+        {"name": package["name"], "version": package["version"]}
+        for package in sorted(
+            packages,
+            key=lambda package: package["name"].casefold(),
+        )
+    ]
+
+
 def collect_run_provenance() -> dict:
     """Record the code revision and local runtime used for this evaluation."""
     working_tree_status = read_git_value("status", "--porcelain")
@@ -71,7 +98,9 @@ def collect_run_provenance() -> dict:
             else bool(working_tree_status)
         ),
         "python_version": python_version(),
+        "platform": platform_description(),
         "numpy_version": np.__version__,
+        "dependency_versions": read_dependency_versions(),
     }
 
 
