@@ -1,0 +1,63 @@
+{
+  "experiment": "M88 - Matched Frozen Policy Comparison",
+  "source_report": "results\\policy_evaluation\\m88_matched_comparison\\m88_matched_policy_comparison.json",
+  "scenario_count": 50,
+  "policy_mean_resources": {
+    "rule_based": 39.23333333333328,
+    "random": 20.18666666666665,
+    "imitation_seed_42": 49.88333333333328,
+    "dqn_seed_42": 31.30999999999998,
+    "q_learning_seed_7": 52.056666666666615,
+    "q_learning_seed_42": 0.05333333333333332,
+    "q_learning_seed_99": 2.906666666666674,
+    "q_learning_seed_123": 0.05333333333333332,
+    "q_learning_seed_2026": 30.869999999999983
+  },
+  "q_learning_across_checkpoints": {
+    "checkpoint_count": 5,
+    "mean_of_checkpoint_means": 17.18799999999999,
+    "sample_std_across_checkpoint_means": 23.420990182123173,
+    "minimum_checkpoint_mean": 0.05333333333333332,
+    "maximum_checkpoint_mean": 52.056666666666615,
+    "checkpoint_means": {
+      "Q-learning 123": 0.05333333333333332,
+      "Q-learning 2026": 30.869999999999983,
+      "Q-learning 42": 0.05333333333333332,
+      "Q-learning 7": 52.056666666666615,
+      "Q-learning 99": 2.906666666666674
+    }
+  },
+  "integrity": {
+    "imitation_parameters_unchanged": true,
+    "imitation_checkpoint_unchanged": true,
+    "dqn_parameters_unchanged": true,
+    "dqn_checkpoint_unchanged": true,
+    "q_learning": {
+      "7": {
+        "q_table_unchanged": true,
+        "rng_unchanged": true,
+        "checkpoint_file_unchanged": true
+      },
+      "42": {
+        "q_table_unchanged": true,
+        "rng_unchanged": true,
+        "checkpoint_file_unchanged": true
+      },
+      "99": {
+        "q_table_unchanged": true,
+        "rng_unchanged": true,
+        "checkpoint_file_unchanged": true
+      },
+      "123": {
+        "q_table_unchanged": true,
+        "rng_unchanged": true,
+        "checkpoint_file_unchanged": true
+      },
+      "2026": {
+        "q_table_unchanged": true,
+        "rng_unchanged": true,
+        "checkpoint_file_unchanged": true
+      }
+    }
+  }
+}
