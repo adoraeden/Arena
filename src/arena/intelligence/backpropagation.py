@@ -135,3 +135,95 @@ def calculate_hidden_layer_gradients(
     bias_gradients = hidden_deltas.copy()
 
     return weight_gradients, bias_gradients
+
+
+def calculate_dqn_gradients(
+    q_values: np.ndarray,
+    target: float,
+    action_index: int,
+    hidden_values: np.ndarray,
+    inputs: np.ndarray,
+    weights_hidden_output: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Calculate gradients for a DQN with a linear output layer."""
+
+    q_values = np.asarray(q_values, dtype=float)
+    hidden_values = np.asarray(hidden_values, dtype=float)
+    inputs = np.asarray(inputs, dtype=float)
+    weights_hidden_output = np.asarray(
+        weights_hidden_output,
+        dtype=float,
+    )
+
+    if q_values.ndim != 1 or q_values.size == 0:
+        raise ValueError("q_values must be a non-empty 1D array")
+
+    if hidden_values.ndim != 1 or hidden_values.size == 0:
+        raise ValueError("hidden_values must be a non-empty 1D array")
+
+    if inputs.ndim != 1 or inputs.size == 0:
+        raise ValueError("inputs must be a non-empty 1D array")
+
+    if weights_hidden_output.shape != (
+        q_values.size,
+        hidden_values.size,
+    ):
+        raise ValueError("Invalid output weight shape")
+
+    if (
+        isinstance(action_index, bool)
+        or not isinstance(action_index, int)
+        or not 0 <= action_index < q_values.size
+    ):
+        raise ValueError("Invalid action index")
+
+    if (
+        isinstance(target, bool)
+        or not isinstance(target, (int, float))
+        or not np.isfinite(target)
+    ):
+        raise ValueError("target must be a finite number")
+
+    if not all(
+        np.all(np.isfinite(values))
+        for values in (
+            q_values,
+            hidden_values,
+            inputs,
+            weights_hidden_output,
+        )
+    ):
+        raise ValueError("All arrays must contain finite values")
+
+    # Linear output: derivative of activation is 1.
+    output_deltas = np.zeros_like(q_values)
+    output_deltas[action_index] = (
+        2.0 * (q_values[action_index] - target)
+    )
+
+    weights_hidden_output_gradients = np.outer(
+        output_deltas,
+        hidden_values,
+    )
+    bias_output_gradients = output_deltas.copy()
+
+    # Propagate error backwards through the tanh hidden layer.
+    hidden_error_signals = (
+        weights_hidden_output.T @ output_deltas
+    )
+    hidden_deltas = (
+        hidden_error_signals * (1.0 - hidden_values**2)
+    )
+
+    weights_input_hidden_gradients = np.outer(
+        hidden_deltas,
+        inputs,
+    )
+    bias_hidden_gradients = hidden_deltas.copy()
+
+    return (
+        weights_input_hidden_gradients,
+        bias_hidden_gradients,
+        weights_hidden_output_gradients,
+        bias_output_gradients,
+    )
